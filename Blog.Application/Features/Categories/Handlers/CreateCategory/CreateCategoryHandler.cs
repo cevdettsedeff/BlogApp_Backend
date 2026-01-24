@@ -1,0 +1,36 @@
+﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Features.Categories.Contracts.CreateCategory;
+using Blog.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blog.Application.Features.Categories.Handlers.CreateCategory;
+
+public sealed class CreateCategoryHandler : ICreateCategoryHandler
+{
+    private readonly IAppDbContext _db;
+
+    public CreateCategoryHandler(IAppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<CreateCategoryResponse> Handle(CreateCategoryRequest request, CancellationToken ct)
+    {
+        var slug = request.Slug.Trim().ToLowerInvariant();
+
+        var exists = await _db.Categories.AnyAsync(x => x.Slug == slug, ct);
+        if (exists)
+            throw new InvalidOperationException("Category slug already exists.");
+
+        var category = new Category
+        {
+            Name = request.Name.Trim(),
+            Slug = slug
+        };
+
+        _db.Categories.Add(category);
+        await _db.SaveChangesAsync(ct);
+
+        return new CreateCategoryResponse(category.Id);
+    }
+}

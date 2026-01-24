@@ -1,0 +1,39 @@
+﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Features.Auth.Contracts.Login;
+using Blog.Application.Features.Auth.Contracts.Me;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blog.Application.Features.Auth.Handlers;
+
+public interface IGetMeHandler
+{
+    Task<MeDto> Handle(GetMeQuery query, CancellationToken ct);
+}
+
+public sealed class GetMeHandler : IGetMeHandler
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+
+    public GetMeHandler(IAppDbContext db, ICurrentUser currentUser)
+    {
+        _db = db;
+        _currentUser = currentUser;
+    }
+
+    public async Task<MeDto> Handle(GetMeQuery query, CancellationToken ct)
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
+            throw new UnauthorizedAccessException("Authentication required.");
+
+        var user = await _db.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == _currentUser.UserId.Value, ct);
+
+        if (user is null)
+            throw new InvalidOperationException("User not found.");
+
+        return new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), user.LinkedInUrl, user.InstagramUrl);
+    }
+}
