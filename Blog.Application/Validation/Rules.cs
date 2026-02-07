@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
+using Blog.Application.Common.Localization;
 
 namespace Blog.Application.Validation
 {
@@ -14,5 +15,8 @@ namespace Blog.Application.Validation
 
         public static bool BeValidSlug(string slug)
             => Regex.IsMatch(slug, "^[a-z0-9]+(?:-[a-z0-9]+)*$"); // kebab-case
+
+        public static bool BeValidLanguage(string? language)
+            => SupportedLanguages.IsSupported(language);
     }
 }

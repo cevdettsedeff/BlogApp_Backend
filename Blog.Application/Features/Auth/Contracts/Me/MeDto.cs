@@ -5,6 +5,7 @@
         string DisplayName,
         string Email,
         string Role,
+        Guid? AuthorId,
         string? LinkedInUrl,
         string? InstagramUrl
     );

@@ -12,6 +12,11 @@ public class UserRefreshToken : AuditableEntity
 
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
+    public string? ReplacedByTokenHash { get; set; }
+    public string? CreatedByIp { get; set; }
+    public string? CreatedByUa { get; set; }
+    public string? RevokedByIp { get; set; }
+    public string? RevokedByUa { get; set; }
 
     public bool IsRevoked => RevokedAt != null;
     public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;

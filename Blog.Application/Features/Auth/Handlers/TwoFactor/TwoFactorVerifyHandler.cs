@@ -1,0 +1,55 @@
+using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Common;
+using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Security;
+using Blog.Application.Features.Auth.Contracts.TwoFactor;
+using Blog.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blog.Application.Features.Auth.Handlers.TwoFactor;
+
+public interface ITwoFactorVerifyHandler
+{
+    Task<bool> Handle(TwoFactorVerifyRequest request, CancellationToken ct);
+}
+
+public sealed class TwoFactorVerifyHandler : ITwoFactorVerifyHandler
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClientContext _client;
+
+    public TwoFactorVerifyHandler(IAppDbContext db, ICurrentUser currentUser, IClientContext client)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _client = client;
+    }
+
+    public async Task<bool> Handle(TwoFactorVerifyRequest request, CancellationToken ct)
+    {
+        if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
+            throw new InvalidOperationException("Authentication required.");
+
+        var user = await _db.Users.FirstAsync(x => x.Id == _currentUser.UserId.Value, ct);
+
+        if (string.IsNullOrWhiteSpace(user.TwoFactorSecret))
+            throw new InvalidOperationException("2FA not initialized.");
+
+        if (!TotpProvider.VerifyCode(user.TwoFactorSecret, request.Code))
+            throw new InvalidOperationException("Invalid 2FA code.");
+
+        user.TwoFactorEnabled = true;
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = user.Id,
+            Action = "2fa_enabled",
+            IpAddress = _client.IpAddress,
+            UserAgent = _client.UserAgent
+        });
+
+        await _db.SaveChangesAsync(ct);
+        return true;
+    }
+}

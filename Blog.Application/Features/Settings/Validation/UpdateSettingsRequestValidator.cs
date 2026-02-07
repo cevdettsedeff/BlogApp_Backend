@@ -8,6 +8,9 @@ public sealed class UpdateSettingsRequestValidator : AbstractValidator<UpdateSet
 {
     public UpdateSettingsRequestValidator()
     {
+        RuleFor(x => x.Language).NotEmpty()
+            .Must(Rules.BeValidLanguage).WithMessage("Language sadece 'tr' veya 'en' olabilir.");
+
         RuleFor(x => x.SiteTitle).NotEmpty().MaximumLength(80);
         RuleFor(x => x.SiteDescription).NotEmpty().MaximumLength(240);
 
@@ -18,6 +21,7 @@ public sealed class UpdateSettingsRequestValidator : AbstractValidator<UpdateSet
 
         RuleFor(x => x.NewsletterTitle).NotEmpty().MaximumLength(80);
         RuleFor(x => x.NewsletterDescription).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.ViewCountDelayMs).InclusiveBetween(0, 600000);
 
         RuleFor(x => x.LogoUrl).Must(Rules.BeValidOptionalUrl);
         RuleFor(x => x.FaviconUrl).Must(Rules.BeValidOptionalUrl);

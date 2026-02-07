@@ -1,4 +1,4 @@
-﻿using Blog.Application.Features.Settings.Contracts.GetPublicSettings;
+using Blog.Application.Features.Settings.Contracts.GetPublicSettings;
 using FluentValidation;
 
 namespace Blog.Application.Features.Settings.Validation
@@ -7,7 +7,7 @@ namespace Blog.Application.Features.Settings.Validation
     {
         public GetPublicSettingsQueryValidator()
         {
-            // boş query
+            RuleFor(x => x.Language).IsInEnum();
         }
     }
 }

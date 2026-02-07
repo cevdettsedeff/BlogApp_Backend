@@ -1,6 +1,8 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Localization;
 using Blog.Application.Features.Categories.Contracts.UpdateCategory;
 using Blog.Application.Features.Categories.Handlers.UpdateCategory;
+using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blog.Application.Features.Categories.Handlers;
@@ -20,14 +22,29 @@ public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
         if (category is null)
             throw new InvalidOperationException("Category not found.");
 
+        var language = SupportedLanguages.ParseOrDefault(request.Language);
         var newSlug = request.Slug.Trim().ToLowerInvariant();
 
-        var slugConflict = await _db.Categories.AnyAsync(x => x.Id != id && x.Slug == newSlug, ct);
+        var slugConflict = await _db.CategoryTranslations
+            .AnyAsync(x => x.CategoryId != id && x.Language == language && x.Slug == newSlug, ct);
         if (slugConflict)
             throw new InvalidOperationException("Category slug already exists.");
 
-        category.Name = request.Name.Trim();
-        category.Slug = newSlug;
+        var translation = await _db.CategoryTranslations
+            .FirstOrDefaultAsync(x => x.CategoryId == id && x.Language == language, ct);
+
+        if (translation is null)
+        {
+            translation = new CategoryTranslation
+            {
+                CategoryId = id,
+                Language = language
+            };
+            _db.CategoryTranslations.Add(translation);
+        }
+
+        translation.Name = request.Name.Trim();
+        translation.Slug = newSlug;
 
         await _db.SaveChangesAsync(ct);
 

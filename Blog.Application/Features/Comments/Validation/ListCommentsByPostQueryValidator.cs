@@ -8,5 +8,7 @@ public sealed class ListCommentsByPostQueryValidator : AbstractValidator<ListCom
     public ListCommentsByPostQueryValidator()
     {
         RuleFor(x => x.PostId).NotEmpty();
+        RuleFor(x => x.Paging.Page).GreaterThan(0);
+        RuleFor(x => x.Paging.PageSize).InclusiveBetween(1, 100);
     }
 }

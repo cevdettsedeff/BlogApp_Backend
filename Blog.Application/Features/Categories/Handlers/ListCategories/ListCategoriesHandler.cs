@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Categories.Contracts.ListCategories;
 using Blog.Application.Features.Categories.Handlers.ListCategories;
 using Microsoft.EntityFrameworkCore;
@@ -16,10 +16,11 @@ public sealed class ListCategoriesHandler : IListCategoriesHandler
 
     public async Task<IReadOnlyList<CategoryDto>> Handle(ListCategoriesQuery query, CancellationToken ct)
     {
-        var items = await _db.Categories
+        var items = await _db.CategoryTranslations
             .AsNoTracking()
+            .Where(x => x.Language == query.Language)
             .OrderBy(x => x.Name)
-            .Select(x => new CategoryDto(x.Id, x.Name, x.Slug))
+            .Select(x => new CategoryDto(x.CategoryId, x.Name, x.Slug))
             .ToListAsync(ct);
 
         return items;

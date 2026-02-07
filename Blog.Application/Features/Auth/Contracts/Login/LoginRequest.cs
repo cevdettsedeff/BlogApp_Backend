@@ -2,6 +2,7 @@
 {
     public sealed record LoginRequest(
         string Email,
-        string Password
+        string Password,
+        string? TwoFactorCode
     );
 }

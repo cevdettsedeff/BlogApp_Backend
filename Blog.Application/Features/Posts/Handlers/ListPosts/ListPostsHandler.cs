@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Contracts.Paging;
 using Blog.Application.Features.Posts.Contracts.ListPosts;
 using Blog.Domain.Enums;
@@ -19,16 +19,18 @@ public sealed class ListPostsHandler : IListPostsHandler
     {
         var page = query.Paging.Page;
         var size = query.Paging.PageSize;
+        var language = query.Language;
 
         var q = _db.Posts
             .AsNoTracking()
-            .Where(p => p.Status == PostStatus.Published);
+            .Where(p => p.Status == PostStatus.Published && p.Language == language);
 
         // Category filter
         if (!string.IsNullOrWhiteSpace(query.CategorySlug))
         {
             var categorySlug = query.CategorySlug.Trim().ToLowerInvariant();
-            q = q.Where(p => p.Category.Slug == categorySlug);
+            q = q.Where(p =>
+                p.Category.Translations.Any(t => t.Language == language && t.Slug == categorySlug));
         }
 
         // Search filter (başlık/özet)
@@ -42,12 +44,12 @@ public sealed class ListPostsHandler : IListPostsHandler
         if (!string.IsNullOrWhiteSpace(query.Tag))
         {
             var tagSlug = query.Tag.Trim().ToLowerInvariant();
-            q = q.Where(p => p.PostTags.Any(pt => pt.Tag.Slug == tagSlug));
+            q = q.Where(p =>
+                p.PostTags.Any(pt => pt.Tag.Translations.Any(t => t.Language == language && t.Slug == tagSlug)));
         }
 
         var total = await q.CountAsync(ct);
 
-        // Sıralama: yeni yayınlanan önce
         var items = await q
             .OrderByDescending(p => p.PublishedAt)
             .Skip((page - 1) * size)
@@ -58,8 +60,14 @@ public sealed class ListPostsHandler : IListPostsHandler
                 p.Slug,
                 p.Summary,
                 p.CoverImageUrl,
-                p.Category.Name,
-                p.Category.Slug,
+                p.Category.Translations
+                    .Where(t => t.Language == language)
+                    .Select(t => t.Name)
+                    .FirstOrDefault() ?? string.Empty,
+                p.Category.Translations
+                    .Where(t => t.Language == language)
+                    .Select(t => t.Slug)
+                    .FirstOrDefault() ?? string.Empty,
                 p.Author.DisplayName,
                 p.PublishedAt,
                 p.ViewCount
@@ -67,6 +75,5 @@ public sealed class ListPostsHandler : IListPostsHandler
             .ToListAsync(ct);
 
         return new PagedResponse<PostListItemDto>(items, page, size, total);
-
     }
 }

@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Comments.Contracts.CreateComment;
 using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +23,23 @@ public sealed class CreateCommentHandler : ICreateCommentHandler
             if (!userExists) throw new InvalidOperationException("User not found.");
         }
 
+        Comment? parent = null;
+        if (request.ParentCommentId.HasValue)
+        {
+            parent = await _db.Comments.FirstOrDefaultAsync(x => x.Id == request.ParentCommentId.Value, ct);
+            if (parent is null) throw new InvalidOperationException("Parent comment not found.");
+            if (parent.PostId != request.PostId) throw new InvalidOperationException("Parent comment belongs to another post.");
+
+            if (parent.ParentCommentId.HasValue)
+            {
+                var parentOfParentIsReply = await _db.Comments.AnyAsync(
+                    x => x.Id == parent.ParentCommentId.Value && x.ParentCommentId != null,
+                    ct);
+                if (parentOfParentIsReply)
+                    throw new InvalidOperationException("Reply depth limit exceeded.");
+            }
+        }
+
         var comment = new Comment
         {
             PostId = request.PostId,
@@ -30,7 +47,8 @@ public sealed class CreateCommentHandler : ICreateCommentHandler
             UserId = request.UserId,
             GuestName = request.GuestName?.Trim(),
             GuestEmail = request.GuestEmail?.Trim().ToLowerInvariant(),
-            Status = Blog.Domain.Enums.CommentStatus.Pending
+            Status = Blog.Domain.Enums.CommentStatus.Pending,
+            ParentCommentId = parent?.Id
         };
 
         _db.Comments.Add(comment);

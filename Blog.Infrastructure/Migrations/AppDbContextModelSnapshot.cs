@@ -22,6 +22,58 @@ namespace Blog.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Blog.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Data")
+                        .HasColumnType("text")
+                        .HasColumnName("data");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("user_agent");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_logs");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_audit_logs_user_id");
+
+                    b.ToTable("audit_logs", (string)null);
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.AuthorProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -90,16 +142,6 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("slug");
-
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -108,6 +150,59 @@ namespace Blog.Infrastructure.Migrations
                         .HasName("pk_categories");
 
                     b.ToTable("categories", (string)null);
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.CategoryTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<int>("Language")
+                        .HasColumnType("integer")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("slug");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_category_translations");
+
+                    b.HasIndex("CategoryId", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("ix_category_translations_category_id_language");
+
+                    b.HasIndex("Language", "Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_category_translations_language_slug");
+
+                    b.ToTable("category_translations", (string)null);
                 });
 
             modelBuilder.Entity("Blog.Domain.Entities.Comment", b =>
@@ -130,6 +225,12 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
 
+                    b.Property<long>("DislikeCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("dislike_count");
+
                     b.Property<string>("GuestEmail")
                         .HasColumnType("text")
                         .HasColumnName("guest_email");
@@ -137,6 +238,16 @@ namespace Blog.Infrastructure.Migrations
                     b.Property<string>("GuestName")
                         .HasColumnType("text")
                         .HasColumnName("guest_name");
+
+                    b.Property<long>("LikeCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("like_count");
+
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_comment_id");
 
                     b.Property<Guid>("PostId")
                         .HasColumnType("uuid")
@@ -157,6 +268,9 @@ namespace Blog.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_comments");
 
+                    b.HasIndex("ParentCommentId")
+                        .HasDatabaseName("ix_comments_parent_comment_id");
+
                     b.HasIndex("PostId")
                         .HasDatabaseName("ix_comments_post_id");
 
@@ -164,6 +278,42 @@ namespace Blog.Infrastructure.Migrations
                         .HasDatabaseName("ix_comments_user_id");
 
                     b.ToTable("comments", (string)null);
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.CommentReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("comment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comment_reactions");
+
+                    b.HasIndex("CommentId")
+                        .HasDatabaseName("ix_comment_reactions_comment_id");
+
+                    b.HasIndex("UserId", "CommentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_comment_reactions_user_id_comment_id");
+
+                    b.ToTable("comment_reactions", (string)null);
                 });
 
             modelBuilder.Entity("Blog.Domain.Entities.Post", b =>
@@ -197,6 +347,12 @@ namespace Blog.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
+
+                    b.Property<int>("Language")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("language");
 
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
@@ -289,29 +445,9 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("logo_url");
 
-                    b.Property<string>("NewsletterDescription")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("newsletter_description");
-
                     b.Property<bool>("NewsletterEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("newsletter_enabled");
-
-                    b.Property<string>("NewsletterTitle")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("newsletter_title");
-
-                    b.Property<string>("SiteDescription")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("site_description");
-
-                    b.Property<string>("SiteTitle")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("site_title");
 
                     b.Property<string>("ThemeMode")
                         .IsRequired()
@@ -328,12 +464,90 @@ namespace Blog.Infrastructure.Migrations
                     b.ToTable("site_settings", (string)null);
                 });
 
+            modelBuilder.Entity("Blog.Domain.Entities.SiteSettingsTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<int>("Language")
+                        .HasColumnType("integer")
+                        .HasColumnName("language");
+
+                    b.Property<string>("NewsletterDescription")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("newsletter_description");
+
+                    b.Property<string>("NewsletterTitle")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("newsletter_title");
+
+                    b.Property<string>("SiteDescription")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("site_description");
+
+                    b.Property<Guid>("SiteSettingsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_settings_id");
+
+                    b.Property<string>("SiteTitle")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("site_title");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_site_settings_translations");
+
+                    b.HasIndex("SiteSettingsId", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("ix_site_settings_translations_site_settings_id_language");
+
+                    b.ToTable("site_settings_translations", (string)null);
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.Tag", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tags");
+
+                    b.ToTable("tags", (string)null);
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.TagTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Language")
+                        .HasColumnType("integer")
+                        .HasColumnName("language");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -347,14 +561,22 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("character varying(120)")
                         .HasColumnName("slug");
 
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
                     b.HasKey("Id")
-                        .HasName("pk_tags");
+                        .HasName("pk_tag_translations");
 
-                    b.HasIndex("Slug")
+                    b.HasIndex("Language", "Slug")
                         .IsUnique()
-                        .HasDatabaseName("ix_tags_slug");
+                        .HasDatabaseName("ix_tag_translations_language_slug");
 
-                    b.ToTable("tags", (string)null);
+                    b.HasIndex("TagId", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tag_translations_tag_id_language");
+
+                    b.ToTable("tag_translations", (string)null);
                 });
 
             modelBuilder.Entity("Blog.Domain.Entities.User", b =>
@@ -363,6 +585,10 @@ namespace Blog.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("access_failed_count");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -382,6 +608,10 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("email");
 
+                    b.Property<DateTimeOffset?>("EmailVerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_verified_at");
+
                     b.Property<string>("InstagramUrl")
                         .HasColumnType("text")
                         .HasColumnName("instagram_url");
@@ -389,6 +619,10 @@ namespace Blog.Infrastructure.Migrations
                     b.Property<string>("LinkedInUrl")
                         .HasColumnType("text")
                         .HasColumnName("linked_in_url");
+
+                    b.Property<DateTimeOffset?>("LockoutEndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lockout_end_at");
 
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text")
@@ -398,6 +632,14 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("role");
 
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("two_factor_enabled");
+
+                    b.Property<string>("TwoFactorSecret")
+                        .HasColumnType("text")
+                        .HasColumnName("two_factor_secret");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -406,6 +648,56 @@ namespace Blog.Infrastructure.Migrations
                         .HasName("pk_users");
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.UserEmailVerificationToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_email_verification_tokens");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_email_verification_tokens_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_email_verification_tokens_user_id");
+
+                    b.ToTable("user_email_verification_tokens", (string)null);
                 });
 
             modelBuilder.Entity("Blog.Domain.Entities.UserExternalLogin", b =>
@@ -492,7 +784,7 @@ namespace Blog.Infrastructure.Migrations
                     b.ToTable("user_favorite_posts", (string)null);
                 });
 
-            modelBuilder.Entity("Blog.Domain.Entities.UserRefreshToken", b =>
+            modelBuilder.Entity("Blog.Domain.Entities.UserPasswordResetToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -511,9 +803,84 @@ namespace Blog.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_password_reset_tokens");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_password_reset_tokens_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_password_reset_tokens_user_id");
+
+                    b.ToTable("user_password_reset_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.UserRefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("created_by_ip");
+
+                    b.Property<string>("CreatedByUa")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("created_by_ua");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("replaced_by_token_hash");
+
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
+
+                    b.Property<string>("RevokedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("revoked_by_ip");
+
+                    b.Property<string>("RevokedByUa")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("revoked_by_ua");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -542,6 +909,16 @@ namespace Blog.Infrastructure.Migrations
                     b.ToTable("user_refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Blog.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .HasConstraintName("fk_audit_logs_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.AuthorProfile", b =>
                 {
                     b.HasOne("Blog.Domain.Entities.User", "User")
@@ -554,8 +931,26 @@ namespace Blog.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blog.Domain.Entities.CategoryTranslation", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.Category", "Category")
+                        .WithMany("Translations")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_category_translations_categories_category_id");
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.Comment", b =>
                 {
+                    b.HasOne("Blog.Domain.Entities.Comment", "ParentComment")
+                        .WithMany("Replies")
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_comments_comments_parent_comment_id");
+
                     b.HasOne("Blog.Domain.Entities.Post", "Post")
                         .WithMany("Comments")
                         .HasForeignKey("PostId")
@@ -568,7 +963,30 @@ namespace Blog.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .HasConstraintName("fk_comments_users_user_id");
 
+                    b.Navigation("ParentComment");
+
                     b.Navigation("Post");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.CommentReaction", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.Comment", "Comment")
+                        .WithMany("Reactions")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_reactions_comments_comment_id");
+
+                    b.HasOne("Blog.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_reactions_users_user_id");
+
+                    b.Navigation("Comment");
 
                     b.Navigation("User");
                 });
@@ -615,6 +1033,42 @@ namespace Blog.Infrastructure.Migrations
                     b.Navigation("Tag");
                 });
 
+            modelBuilder.Entity("Blog.Domain.Entities.SiteSettingsTranslation", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.SiteSettings", "SiteSettings")
+                        .WithMany("Translations")
+                        .HasForeignKey("SiteSettingsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_site_settings_translations_site_settings_site_settings_id");
+
+                    b.Navigation("SiteSettings");
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.TagTranslation", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.Tag", "Tag")
+                        .WithMany("Translations")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tag_translations_tags_tag_id");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.UserEmailVerificationToken", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_email_verification_tokens_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.UserExternalLogin", b =>
                 {
                     b.HasOne("Blog.Domain.Entities.User", "User")
@@ -648,6 +1102,18 @@ namespace Blog.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blog.Domain.Entities.UserPasswordResetToken", b =>
+                {
+                    b.HasOne("Blog.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_password_reset_tokens_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.UserRefreshToken", b =>
                 {
                     b.HasOne("Blog.Domain.Entities.User", "User")
@@ -668,6 +1134,15 @@ namespace Blog.Infrastructure.Migrations
             modelBuilder.Entity("Blog.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Posts");
+
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Blog.Domain.Entities.Comment", b =>
+                {
+                    b.Navigation("Reactions");
+
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("Blog.Domain.Entities.Post", b =>
@@ -677,9 +1152,16 @@ namespace Blog.Infrastructure.Migrations
                     b.Navigation("PostTags");
                 });
 
+            modelBuilder.Entity("Blog.Domain.Entities.SiteSettings", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
             modelBuilder.Entity("Blog.Domain.Entities.Tag", b =>
                 {
                     b.Navigation("PostTags");
+
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("Blog.Domain.Entities.User", b =>

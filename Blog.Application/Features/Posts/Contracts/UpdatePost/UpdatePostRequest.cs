@@ -5,6 +5,7 @@
         string Summary,
         string Content,
         Guid CategoryId,
-        string? CoverImageUrl
+        string? CoverImageUrl,
+        string? Language
     );
 }

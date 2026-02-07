@@ -1,4 +1,5 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Localization;
 using Blog.Application.Features.Settings.Contracts.UpdateSettings;
 using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -20,15 +21,31 @@ public sealed class UpdateSettingsHandler : IUpdateSettingsHandler
             _db.SiteSettings.Add(s);
         }
 
-        s.SiteTitle = request.SiteTitle.Trim();
-        s.SiteDescription = request.SiteDescription.Trim();
+        var language = SupportedLanguages.ParseOrDefault(request.Language);
+
         s.ThemeMode = request.ThemeMode;
         s.NewsletterEnabled = request.NewsletterEnabled;
-        s.NewsletterTitle = request.NewsletterTitle.Trim();
-        s.NewsletterDescription = request.NewsletterDescription.Trim();
         s.LogoUrl = request.LogoUrl;
         s.FaviconUrl = request.FaviconUrl;
         s.FeaturedPostId = request.FeaturedPostId;
+        s.ViewCountDelayMs = request.ViewCountDelayMs;
+
+        var translation = await _db.SiteSettingsTranslations
+            .FirstOrDefaultAsync(x => x.SiteSettingsId == s.Id && x.Language == language, ct);
+        if (translation is null)
+        {
+            translation = new SiteSettingsTranslation
+            {
+                SiteSettings = s,
+                Language = language
+            };
+            _db.SiteSettingsTranslations.Add(translation);
+        }
+
+        translation.SiteTitle = request.SiteTitle.Trim();
+        translation.SiteDescription = request.SiteDescription.Trim();
+        translation.NewsletterTitle = request.NewsletterTitle.Trim();
+        translation.NewsletterDescription = request.NewsletterDescription.Trim();
 
         await _db.SaveChangesAsync(ct);
         return new UpdateSettingsResponse(true);

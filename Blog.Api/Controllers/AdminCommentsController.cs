@@ -11,11 +11,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blog.Api.Controllers;
 
+/// <summary>
+/// Admin yorum moderasyonu.
+/// </summary>
 [ApiController]
 [Route("api/admin/comments")]
 [Authorize(Roles = "Admin")]
 public sealed class AdminCommentsController : ControllerBase
 {
+    /// <summary>
+    /// Onay bekleyen yorumları listeler.
+    /// </summary>
     [HttpGet("pending")]
     public async Task<ActionResult<PagedResponse<PendingCommentDto>>> ListPending(
         [FromServices] IListPendingCommentsHandler handler,
@@ -28,6 +34,9 @@ public sealed class AdminCommentsController : ControllerBase
         return Ok(res);
     }
 
+    /// <summary>
+    /// Yorum durumunu günceller (Approved/Pending/Spam).
+    /// </summary>
     [HttpPatch("{id:guid}/status")]
     public async Task<ActionResult<ModerateCommentResponse>> Moderate(
         [FromServices] IModerateCommentHandler handler,
@@ -39,6 +48,9 @@ public sealed class AdminCommentsController : ControllerBase
         return Ok(await handler.Handle(req, ct));
     }
 
+    /// <summary>
+    /// Yorumu siler.
+    /// </summary>
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult<DeleteCommentResponse>> Delete(
         [FromServices] IDeleteCommentHandler handler,

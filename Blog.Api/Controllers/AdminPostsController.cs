@@ -14,19 +14,29 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blog.Api.Controllers;
 
+/// <summary>
+/// Admin post yönetimi.
+/// </summary>
 [ApiController]
 [Route("api/admin/posts")]
-[Authorize(Roles = "Admin")]
 public sealed class AdminPostsController : ControllerBase
 {
+    /// <summary>
+    /// Yeni post oluşturur.
+    /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Admin,Author")]
     public async Task<ActionResult<CreatePostResponse>> Create(
         [FromServices] ICreatePostHandler handler,
         [FromBody] CreatePostRequest request,
         CancellationToken ct)
         => Ok(await handler.Handle(request, ct));
 
+    /// <summary>
+    /// Post günceller.
+    /// </summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Admin,Author")]
     public async Task<ActionResult<UpdatePostResponse>> Update(
         [FromServices] IUpdatePostHandler handler,
         [FromRoute] Guid id,
@@ -34,7 +44,11 @@ public sealed class AdminPostsController : ControllerBase
         CancellationToken ct)
         => Ok(await handler.Handle(id, request, ct));
 
+    /// <summary>
+    /// Post siler (soft delete).
+    /// </summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin,Author")]
     public async Task<ActionResult<DeletePostResponse>> Delete(
         [FromServices] IDeletePostHandler handler,
         [FromRoute] Guid id,
@@ -42,20 +56,29 @@ public sealed class AdminPostsController : ControllerBase
         => Ok(await handler.Handle(new DeletePostRequest(id), ct));
 
 
+    /// <summary>
+    /// Admin post listesi döner (language zorunlu).
+    /// </summary>
     [HttpGet]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<PagedResponse<AdminPostListItemDto>>> AdminList(
     [FromServices] IAdminListPostsHandler handler,
     [FromQuery] string? q,
     [FromQuery] string? categorySlug,
     [FromQuery] string? status,
+    [FromQuery] string? language,
     [FromQuery] int page = 1,
     [FromQuery] int pageSize = 20,
     CancellationToken ct = default)
     {
+        if (!Blog.Application.Common.Localization.SupportedLanguages.TryParse(language, out _))
+            return BadRequest("language is required and must be 'tr' or 'en'.");
+
         var query = new AdminListPostsQuery(
             Q: q,
             CategorySlug: categorySlug,
             Status: status,
+            Language: language,
             Paging: new PagedRequest(page, pageSize)
         );
 
@@ -63,7 +86,11 @@ public sealed class AdminPostsController : ControllerBase
         return Ok(res);
     }
 
+    /// <summary>
+    /// Post detayını getirir.
+    /// </summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Roles = "Admin,Author")]
     public async Task<ActionResult<AdminPostDetailDto>> GetById(
         [FromServices] IGetPostByIdHandler handler,
         [FromRoute] Guid id,

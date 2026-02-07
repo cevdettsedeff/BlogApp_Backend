@@ -19,7 +19,7 @@ public static class DependencyInjection
             .AddClasses(c => c.Where(t =>
                 t.Namespace != null &&
                 t.Namespace.Contains(".Features.") &&
-                t.Namespace.Contains(".Handlers.") &&     
+                t.Namespace.Contains(".Handlers") &&     
                 t.Name.EndsWith("Handler")                
             ))
             .AsImplementedInterfaces()

@@ -16,5 +16,9 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
             .NotEmpty()
             .MinimumLength(6)
             .MaximumLength(72);
+
+        RuleFor(x => x.TwoFactorCode)
+            .Length(6)
+            .When(x => !string.IsNullOrWhiteSpace(x.TwoFactorCode));
     }
 }

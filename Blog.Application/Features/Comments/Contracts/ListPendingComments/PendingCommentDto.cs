@@ -3,11 +3,14 @@
     public sealed record PendingCommentDto(
         Guid Id,
         Guid PostId,
+        Guid? ParentCommentId,
         string PostTitle,
         string Content,
         string? UserDisplayName,
         string? GuestName,
         string Status,
-        DateTimeOffset CreatedAt
+        DateTimeOffset CreatedAt,
+        long LikeCount,
+        long DislikeCount
     );
 }

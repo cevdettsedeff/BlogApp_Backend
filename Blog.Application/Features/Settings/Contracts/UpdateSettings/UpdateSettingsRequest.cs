@@ -1,6 +1,7 @@
 ﻿namespace Blog.Application.Features.Settings.Contracts.UpdateSettings
 {
     public sealed record UpdateSettingsRequest(
+        string Language,
         string SiteTitle,
         string SiteDescription,
         string ThemeMode, // Light/Dark/Auto
@@ -9,6 +10,7 @@
         string NewsletterDescription,
         string? LogoUrl,
         string? FaviconUrl,
-        Guid? FeaturedPostId
+        Guid? FeaturedPostId,
+        int ViewCountDelayMs
     );
 }

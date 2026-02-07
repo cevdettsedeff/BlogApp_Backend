@@ -1,6 +1,8 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Localization;
 using Blog.Application.Contracts.Paging;
 using Blog.Application.Features.Posts.Contracts.AdminListPosts;
+using Blog.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blog.Application.Features.Posts.Handlers.AdminListPosts;
@@ -17,10 +19,27 @@ public sealed class AdminListPostsHandler : IAdminListPostsHandler
 
         var q = _db.Posts.AsNoTracking();
 
+        var languageFilter = SupportedLanguages.TryParse(query.Language, out var lang)
+            ? lang
+            : (LanguageCode?)null;
+
+        if (languageFilter.HasValue)
+        {
+            q = q.Where(p => p.Language == languageFilter.Value);
+        }
+
         if (!string.IsNullOrWhiteSpace(query.CategorySlug))
         {
             var catSlug = query.CategorySlug.Trim().ToLowerInvariant();
-            q = q.Where(p => p.Category.Slug == catSlug);
+            if (languageFilter.HasValue)
+            {
+                q = q.Where(p => p.Category.Translations
+                    .Any(t => t.Language == languageFilter.Value && t.Slug == catSlug));
+            }
+            else
+            {
+                q = q.Where(p => p.Category.Translations.Any(t => t.Slug == catSlug));
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(query.Q))
@@ -35,6 +54,12 @@ public sealed class AdminListPostsHandler : IAdminListPostsHandler
             q = q.Where(p => p.Status.ToString() == status);
         }
 
+        if (query.AuthorUserId.HasValue)
+        {
+            var authorUserId = query.AuthorUserId.Value;
+            q = q.Where(p => p.Author.UserId == authorUserId);
+        }
+
         var total = await q.CountAsync(ct);
 
         var items = await q
@@ -45,8 +70,12 @@ public sealed class AdminListPostsHandler : IAdminListPostsHandler
                 p.Id,
                 p.Title,
                 p.Slug,
+                SupportedLanguages.ToCode(p.Language),
                 p.Status.ToString(),
-                p.Category.Name,
+                p.Category.Translations
+                    .Where(t => t.Language == (languageFilter ?? SupportedLanguages.Default))
+                    .Select(t => t.Name)
+                    .FirstOrDefault() ?? string.Empty,
                 p.Author.DisplayName,
                 p.CreatedAt,
                 p.PublishedAt

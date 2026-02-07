@@ -15,6 +15,11 @@ namespace Blog.Domain.Entities
         public string Email { get; set; } = null!;
         public string? PasswordHash { get; set; } // Google login’de boş olabilir.
         public UserRole Role { get; set; } = UserRole.User; // Default Kullanıcılar.
+        public DateTimeOffset? EmailVerifiedAt { get; set; }
+        public bool TwoFactorEnabled { get; set; }
+        public string? TwoFactorSecret { get; set; }
+        public int AccessFailedCount { get; set; }
+        public DateTimeOffset? LockoutEndAt { get; set; }
 
         public string? LinkedInUrl { get; set; }
         public string? InstagramUrl { get; set; }

@@ -15,5 +15,12 @@ public class UpdatePostRequestValidator : AbstractValidator<UpdatePostRequest>
 
         RuleFor(x => x.CoverImageUrl)
             .Must(Rules.BeValidOptionalUrl);
+
+        When(x => !string.IsNullOrWhiteSpace(x.Language), () =>
+        {
+            RuleFor(x => x.Language)
+                .Must(Rules.BeValidLanguage)
+                .WithMessage("Language sadece 'tr' veya 'en' olabilir.");
+        });
     }
 }

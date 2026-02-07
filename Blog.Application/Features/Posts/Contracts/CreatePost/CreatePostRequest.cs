@@ -6,6 +6,7 @@
         string Content,
         Guid CategoryId,
         Guid AuthorId,
-        string? CoverImageUrl
+        string? CoverImageUrl,
+        string? Language
     );
 }

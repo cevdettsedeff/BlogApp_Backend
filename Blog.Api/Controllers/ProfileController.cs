@@ -11,17 +11,26 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blog.Api.Controllers;
 
+/// <summary>
+/// Profil yönetimi.
+/// </summary>
 [ApiController]
 [Route("api/profile")]
 [Authorize]
 public sealed class ProfileController : ControllerBase
 {
+    /// <summary>
+    /// Profil bilgilerini getirir.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<ProfileDto>> Get(
         [FromServices] IGetProfileHandler handler,
         CancellationToken ct)
         => Ok(await handler.Handle(new GetProfileQuery(), ct));
 
+    /// <summary>
+    /// Email günceller.
+    /// </summary>
     [HttpPut("email")]
     public async Task<ActionResult<UpdateEmailResponse>> UpdateEmail(
         [FromServices] IUpdateEmailHandler handler,
@@ -29,6 +38,9 @@ public sealed class ProfileController : ControllerBase
         CancellationToken ct)
         => Ok(await handler.Handle(request, ct));
 
+    /// <summary>
+    /// Şifre günceller.
+    /// </summary>
     [HttpPut("password")]
     public async Task<ActionResult<UpdatePasswordResponse>> UpdatePassword(
         [FromServices] IUpdatePasswordHandler handler,
@@ -36,6 +48,9 @@ public sealed class ProfileController : ControllerBase
         CancellationToken ct)
         => Ok(await handler.Handle(request, ct));
 
+    /// <summary>
+    /// Sosyal medya linklerini günceller.
+    /// </summary>
     [HttpPut("socials")]
     public async Task<ActionResult<UpdateSocialsResponse>> UpdateSocials(
         [FromServices] IUpdateSocialsHandler handler,

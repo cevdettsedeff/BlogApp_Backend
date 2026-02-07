@@ -10,5 +10,9 @@ public sealed class GoogleLoginRequestValidator : AbstractValidator<GoogleLoginR
         RuleFor(x => x.Credential)
             .NotEmpty()
             .MinimumLength(50); // Google id_token genelde uzun
+
+        RuleFor(x => x.TwoFactorCode)
+            .Length(6)
+            .When(x => !string.IsNullOrWhiteSpace(x.TwoFactorCode));
     }
 }

@@ -15,6 +15,7 @@ namespace Blog.Domain.Entities
         public string Slug { get; set; } = null!;
         public string Summary { get; set; } = null!;
         public string Content { get; set; } = null!; // Markdown/HTML
+        public LanguageCode Language { get; set; } = LanguageCode.Tr;
 
         public string? CoverImageUrl { get; set; }
 

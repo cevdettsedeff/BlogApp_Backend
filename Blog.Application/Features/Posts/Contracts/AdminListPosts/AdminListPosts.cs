@@ -7,5 +7,7 @@ public sealed record AdminListPostsQuery(
     string? Q,
     string? CategorySlug,
     string? Status, // Draft/Published/Archived vs
-    PagedRequest Paging
+    string? Language,
+    PagedRequest Paging,
+    Guid? AuthorUserId = null
 );

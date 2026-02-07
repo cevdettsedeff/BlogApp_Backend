@@ -1,11 +1,10 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Categories.Contracts.ListCategories;
 using Blog.Application.Features.Categories.Handlers.GetCategoryBySlug;
+using Blog.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blog.Application.Features.Categories.Handlers;
-
-
 
 public sealed class GetCategoryBySlugHandler : IGetCategoryBySlugHandler
 {
@@ -16,14 +15,14 @@ public sealed class GetCategoryBySlugHandler : IGetCategoryBySlugHandler
         _db = db;
     }
 
-    public async Task<CategoryDto> Handle(string slug, CancellationToken ct)
+    public async Task<CategoryDto> Handle(string slug, LanguageCode language, CancellationToken ct)
     {
         var s = slug.Trim().ToLowerInvariant();
 
-        var category = await _db.Categories
+        var category = await _db.CategoryTranslations
             .AsNoTracking()
-            .Where(x => x.Slug == s)
-            .Select(x => new CategoryDto(x.Id, x.Name, x.Slug))
+            .Where(x => x.Language == language && x.Slug == s)
+            .Select(x => new CategoryDto(x.CategoryId, x.Name, x.Slug))
             .FirstOrDefaultAsync(ct);
 
         if (category is null)

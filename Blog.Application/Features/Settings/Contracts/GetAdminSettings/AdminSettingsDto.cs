@@ -2,6 +2,7 @@
 {
     public sealed record AdminSettingsDto(
         Guid Id,
+        string Language,
         string SiteTitle,
         string SiteDescription,
         string ThemeMode,
@@ -11,6 +12,7 @@
         string? LogoUrl,
         string? FaviconUrl,
         Guid? FeaturedPostId,
+        int ViewCountDelayMs,
         DateTimeOffset CreatedAt,
         DateTimeOffset? UpdatedAt
     );

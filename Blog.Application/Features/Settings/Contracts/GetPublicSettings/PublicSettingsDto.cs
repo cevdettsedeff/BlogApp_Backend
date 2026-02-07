@@ -9,6 +9,7 @@
         string NewsletterDescription,
         string? LogoUrl,
         string? FaviconUrl,
-        Guid? FeaturedPostId
+        Guid? FeaturedPostId,
+        int ViewCountDelayMs
     );
 }

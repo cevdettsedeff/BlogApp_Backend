@@ -18,12 +18,19 @@ namespace Blog.Infrastructure.Persistence
         public DbSet<AuthorProfile> AuthorProfiles => Set<AuthorProfile>();
         public DbSet<Post> Posts => Set<Post>();
         public DbSet<Category> Categories => Set<Category>();
+        public DbSet<CategoryTranslation> CategoryTranslations => Set<CategoryTranslation>();
         public DbSet<Comment> Comments => Set<Comment>();
+        public DbSet<CommentReaction> CommentReactions => Set<CommentReaction>();
         public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+        public DbSet<SiteSettingsTranslation> SiteSettingsTranslations => Set<SiteSettingsTranslation>();
         public DbSet<UserFavoritePost> UserFavoritePosts => Set<UserFavoritePost>();
         public DbSet<UserExternalLogin> UserExternalLogins => Set<UserExternalLogin>();
         public DbSet<UserRefreshToken> UserRefreshTokens => Set<UserRefreshToken>();
+        public DbSet<UserEmailVerificationToken> UserEmailVerificationTokens => Set<UserEmailVerificationToken>();
+        public DbSet<UserPasswordResetToken> UserPasswordResetTokens => Set<UserPasswordResetToken>();
+        public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
         public DbSet<Tag> Tags => Set<Tag>();
+        public DbSet<TagTranslation> TagTranslations => Set<TagTranslation>();
         public DbSet<PostTag> PostTags => Set<PostTag>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

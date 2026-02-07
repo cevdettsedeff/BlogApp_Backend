@@ -27,12 +27,15 @@ public sealed class ListPendingCommentsHandler : IListPendingCommentsHandler
             .Select(c => new PendingCommentDto(
                 c.Id,
                 c.PostId,
+                c.ParentCommentId,
                 c.Post.Title,
                 c.Content,
                 c.User != null ? c.User.DisplayName : null,
                 c.GuestName,
                 c.Status.ToString(),
-                c.CreatedAt
+                c.CreatedAt,
+                c.LikeCount,
+                c.DislikeCount
             ))
             .ToListAsync(ct);
 

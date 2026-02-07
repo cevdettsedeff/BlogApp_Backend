@@ -5,6 +5,7 @@
         string Content,
         Guid? UserId,
         string? GuestName,
-        string? GuestEmail
+        string? GuestEmail,
+        Guid? ParentCommentId
     );
 }

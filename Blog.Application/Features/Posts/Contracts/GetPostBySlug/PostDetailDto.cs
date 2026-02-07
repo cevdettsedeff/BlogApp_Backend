@@ -19,6 +19,7 @@ public sealed record PostDetailDto(
     // Meta
     DateTimeOffset? PublishedAt,
     long ViewCount,
+    int ReadingTimeMinutes,
 
     // Tags
     IReadOnlyList<string> Tags,

@@ -1,16 +1,19 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Common;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
 using Blog.Domain.Entities;
+using Blog.Application.Common.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Blog.Application.Options;
 
 namespace Blog.Application.Features.Auth.Handlers;
 
 public interface ILoginHandler
 {
-    Task<AuthResponse> Handle(LoginRequest request, CancellationToken ct);
+    Task<AuthResult> Handle(LoginRequest request, CancellationToken ct);
 }
 
 public sealed class LoginHandler : ILoginHandler
@@ -19,29 +22,85 @@ public sealed class LoginHandler : ILoginHandler
     private readonly IPasswordHasher _hasher;
     private readonly ITokenService _tokens;
     private readonly IClock _clock;
+    private readonly IClientContext _client;
+    private readonly SecurityOptions _security;
 
-    public LoginHandler(IAppDbContext db, IPasswordHasher hasher, ITokenService tokens, IClock clock)
+    public LoginHandler(
+        IAppDbContext db,
+        IPasswordHasher hasher,
+        ITokenService tokens,
+        IClock clock,
+        IClientContext client,
+        IOptions<SecurityOptions> securityOptions)
     {
         _db = db;
         _hasher = hasher;
         _tokens = tokens;
         _clock = clock;
+        _client = client;
+        _security = securityOptions.Value;
     }
 
-    public async Task<AuthResponse> Handle(LoginRequest request, CancellationToken ct)
+    public async Task<AuthResult> Handle(LoginRequest request, CancellationToken ct)
     {
         var email = request.Email.Trim().ToLowerInvariant();
 
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Email == email, ct);
         if (user is null)
+        {
+            _db.AuditLogs.Add(new AuditLog
+            {
+                Action = "login_failed",
+                IpAddress = _client.IpAddress,
+                UserAgent = _client.UserAgent,
+                Data = $"email={email}"
+            });
+            await _db.SaveChangesAsync(ct);
             throw new InvalidOperationException("Invalid credentials.");
+        }
+
+        if (user.LockoutEndAt.HasValue && user.LockoutEndAt.Value > _clock.UtcNow)
+            throw new InvalidOperationException("Account locked. Try later.");
 
         // Google ile açılmış hesaplarda PasswordHash null olabilir (sen öyle yaparsan)
         if (string.IsNullOrWhiteSpace(user.PasswordHash))
             throw new InvalidOperationException("This account uses Google sign-in.");
 
         if (!_hasher.Verify(request.Password, user.PasswordHash))
+        {
+            user.AccessFailedCount += 1;
+            if (user.AccessFailedCount >= _security.Lockout.MaxFailedAttempts)
+            {
+                user.LockoutEndAt = _clock.UtcNow.AddMinutes(_security.Lockout.LockoutMinutes);
+                user.AccessFailedCount = 0;
+            }
+
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = user.Id,
+                Action = "login_failed",
+                IpAddress = _client.IpAddress,
+                UserAgent = _client.UserAgent
+            });
+
+            await _db.SaveChangesAsync(ct);
             throw new InvalidOperationException("Invalid credentials.");
+        }
+
+        if (_security.RequireEmailVerified && user.EmailVerifiedAt is null)
+            throw new InvalidOperationException("Email not verified.");
+
+        if (user.TwoFactorEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
+                throw new InvalidOperationException("2FA code required.");
+            if (string.IsNullOrWhiteSpace(user.TwoFactorSecret) ||
+                !TotpProvider.VerifyCode(user.TwoFactorSecret, request.TwoFactorCode))
+                throw new InvalidOperationException("Invalid 2FA code.");
+        }
+
+        user.AccessFailedCount = 0;
+        user.LockoutEndAt = null;
 
         var (access, expiresAt) = _tokens.CreateAccessToken(user);
 
@@ -52,16 +111,31 @@ public sealed class LoginHandler : ILoginHandler
         {
             UserId = user.Id,
             TokenHash = refreshHash,
-            ExpiresAt = _clock.UtcNow.AddDays(30)
+            ExpiresAt = _clock.UtcNow.AddDays(_security.RefreshTokenDays),
+            CreatedByIp = _client.IpAddress,
+            CreatedByUa = _client.UserAgent
+        });
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = user.Id,
+            Action = "login_success",
+            IpAddress = _client.IpAddress,
+            UserAgent = _client.UserAgent
         });
 
         await _db.SaveChangesAsync(ct);
 
-        return new AuthResponse(
+        var authorId = await _db.AuthorProfiles
+            .Where(x => x.UserId == user.Id)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return new AuthResult(
             access,
             refreshRaw,
             expiresAt,
-            new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), user.LinkedInUrl, user.InstagramUrl)
+            new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), authorId, user.LinkedInUrl, user.InstagramUrl)
         );
     }
 

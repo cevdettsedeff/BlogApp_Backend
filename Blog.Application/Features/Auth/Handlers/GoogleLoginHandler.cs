@@ -1,18 +1,21 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Common;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Auth.Contracts.GoogleLogin;
 using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
 using Blog.Domain.Entities;
+using Blog.Application.Common.Security;
 using Blog.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Blog.Application.Options;
 
 namespace Blog.Application.Features.Auth.Handlers;
 
 public interface IGoogleLoginHandler
 {
-    Task<AuthResponse> Handle(GoogleLoginRequest request, CancellationToken ct);
+    Task<AuthResult> Handle(GoogleLoginRequest request, CancellationToken ct);
 }
 
 public sealed class GoogleLoginHandler : IGoogleLoginHandler
@@ -23,16 +26,26 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
     private readonly IGoogleAuthService _google;
     private readonly ITokenService _tokens;
     private readonly IClock _clock;
+    private readonly IClientContext _client;
+    private readonly SecurityOptions _security;
 
-    public GoogleLoginHandler(IAppDbContext db, IGoogleAuthService google, ITokenService tokens, IClock clock)
+    public GoogleLoginHandler(
+        IAppDbContext db,
+        IGoogleAuthService google,
+        ITokenService tokens,
+        IClock clock,
+        IClientContext client,
+        IOptions<SecurityOptions> securityOptions)
     {
         _db = db;
         _google = google;
         _tokens = tokens;
         _clock = clock;
+        _client = client;
+        _security = securityOptions.Value;
     }
 
-    public async Task<AuthResponse> Handle(GoogleLoginRequest request, CancellationToken ct)
+    public async Task<AuthResult> Handle(GoogleLoginRequest request, CancellationToken ct)
     {
         var info = await _google.ValidateIdTokenAsync(request.Credential, ct);
         var email = info.Email.Trim().ToLowerInvariant();
@@ -50,32 +63,16 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
         }
         else
         {
-            // Email ile var olan user var mı?
             user = await _db.Users.FirstOrDefaultAsync(x => x.Email == email, ct)
                 ?? new User
                 {
                     DisplayName = info.DisplayName,
                     Email = email,
-                    PasswordHash = "", // Google-only ise boş bırak (ya da nullable yap)
-                    Role = UserRole.User
+                    PasswordHash = "",
+                    Role = UserRole.User,
+                    EmailVerifiedAt = _clock.UtcNow
                 };
 
-            if (user.Id == Guid.Empty) // ekstra güvenlik gerekmez ama dursun
-                user.Id = Guid.NewGuid();
-
-            if (user.CreatedAt == default) { } // Auditable zaten set ediyor
-
-            if (user.Id == default || !_db.Users.Any())
-            {
-                // noop
-            }
-
-            if (user.Email != email && user.Email != null)
-            {
-                // noop
-            }
-
-            // Eğer yeni user oluşturduysak ekle
             if (!await _db.Users.AnyAsync(x => x.Id == user.Id, ct))
                 _db.Users.Add(user);
 
@@ -90,6 +87,18 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
             await _db.SaveChangesAsync(ct);
         }
 
+        if (user.EmailVerifiedAt is null)
+            user.EmailVerifiedAt = _clock.UtcNow;
+
+        if (user.TwoFactorEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
+                throw new InvalidOperationException("2FA code required.");
+            if (string.IsNullOrWhiteSpace(user.TwoFactorSecret) ||
+                !TotpProvider.VerifyCode(user.TwoFactorSecret, request.TwoFactorCode))
+                throw new InvalidOperationException("Invalid 2FA code.");
+        }
+
         var (access, expiresAt) = _tokens.CreateAccessToken(user);
 
         var refreshRaw = _tokens.CreateRefreshToken();
@@ -99,16 +108,31 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
         {
             UserId = user.Id,
             TokenHash = refreshHash,
-            ExpiresAt = _clock.UtcNow.AddDays(30)
+            ExpiresAt = _clock.UtcNow.AddDays(_security.RefreshTokenDays),
+            CreatedByIp = _client.IpAddress,
+            CreatedByUa = _client.UserAgent
+        });
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = user.Id,
+            Action = "login_google",
+            IpAddress = _client.IpAddress,
+            UserAgent = _client.UserAgent
         });
 
         await _db.SaveChangesAsync(ct);
 
-        return new AuthResponse(
+        var authorId = await _db.AuthorProfiles
+            .Where(x => x.UserId == user.Id)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return new AuthResult(
             access,
             refreshRaw,
             expiresAt,
-            new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), user.LinkedInUrl, user.InstagramUrl)
+            new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), authorId, user.LinkedInUrl, user.InstagramUrl)
         );
     }
 

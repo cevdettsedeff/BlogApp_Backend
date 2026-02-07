@@ -1,4 +1,4 @@
-﻿namespace Blog.Application.Features.Posts.Contracts.GetPostById;
+namespace Blog.Application.Features.Posts.Contracts.GetPostById;
 
 public sealed record AdminPostDetailDto(
     Guid Id,
@@ -7,6 +7,7 @@ public sealed record AdminPostDetailDto(
     string Summary,
     string Content,
     string? CoverImageUrl,
+    string Language,
     string Status,
     Guid CategoryId,
     string CategoryName,

@@ -2,6 +2,7 @@
 {
     public sealed record UpdateCategoryRequest(
         string Name,
-        string Slug
+        string Slug,
+        string Language
     );
 }

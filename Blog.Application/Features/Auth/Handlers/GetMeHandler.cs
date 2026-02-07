@@ -34,6 +34,11 @@ public sealed class GetMeHandler : IGetMeHandler
         if (user is null)
             throw new InvalidOperationException("User not found.");
 
-        return new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), user.LinkedInUrl, user.InstagramUrl);
+        var authorId = await _db.AuthorProfiles
+            .Where(x => x.UserId == user.Id)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), authorId, user.LinkedInUrl, user.InstagramUrl);
     }
 }
