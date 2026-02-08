@@ -20,7 +20,7 @@ public sealed class ListCategoriesHandler : IListCategoriesHandler
             .AsNoTracking()
             .Where(x => x.Language == query.Language)
             .OrderBy(x => x.Name)
-            .Select(x => new CategoryDto(x.CategoryId, x.Name, x.Slug))
+            .Select(x => new CategoryDto(x.CategoryId, x.Name, x.Slug, x.Category.ImageUrl))
             .ToListAsync(ct);
 
         return items;

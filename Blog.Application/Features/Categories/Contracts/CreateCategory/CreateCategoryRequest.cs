@@ -3,6 +3,7 @@
     public sealed record CreateCategoryRequest(
         string Name,
         string Slug,
-        string Language
+        string Language,
+        string? ImageUrl = null
     );
 }

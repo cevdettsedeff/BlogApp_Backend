@@ -45,6 +45,7 @@ public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
 
         translation.Name = request.Name.Trim();
         translation.Slug = newSlug;
+        category.ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim();
 
         await _db.SaveChangesAsync(ct);
 

@@ -56,6 +56,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Options
 builder.Services.Configure<Blog.Api.Options.CommentsPagingOptions>(
     builder.Configuration.GetSection("CommentsPaging"));
+builder.Services.Configure<Blog.Api.Options.PostsPagingOptions>(
+    builder.Configuration.GetSection("PostsPaging"));
 builder.Services.Configure<Blog.Application.Options.SecurityOptions>(
     builder.Configuration.GetSection("Security"));
 builder.Services.Configure<Blog.Api.Options.RateLimitingOptions>(

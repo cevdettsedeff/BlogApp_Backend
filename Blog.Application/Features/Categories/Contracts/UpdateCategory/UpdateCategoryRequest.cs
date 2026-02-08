@@ -3,6 +3,7 @@
     public sealed record UpdateCategoryRequest(
         string Name,
         string Slug,
-        string Language
+        string Language,
+        string? ImageUrl = null
     );
 }

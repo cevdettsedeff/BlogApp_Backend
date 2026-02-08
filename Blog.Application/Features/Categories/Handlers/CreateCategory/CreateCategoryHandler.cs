@@ -1,4 +1,4 @@
-using Blog.Application.Abstractions.Persistence;
+﻿using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Common.Localization;
 using Blog.Application.Features.Categories.Contracts.CreateCategory;
 using Blog.Domain.Entities;
@@ -25,7 +25,11 @@ public sealed class CreateCategoryHandler : ICreateCategoryHandler
         if (exists)
             throw new InvalidOperationException("Category slug already exists.");
 
-        var category = new Category();
+        var category = new Category
+        {
+            ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim()
+        };
+
         var translation = new CategoryTranslation
         {
             Category = category,

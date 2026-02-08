@@ -1,4 +1,4 @@
-using Blog.Domain.Entities;
+﻿using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -10,5 +10,9 @@ public sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         b.ToTable("categories");
         b.HasKey(x => x.Id);
+
+        b.Property(x => x.ImageUrl)
+            .HasMaxLength(1024)
+            .IsRequired(false);
     }
 }
