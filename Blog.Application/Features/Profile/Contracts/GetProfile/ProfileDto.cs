@@ -6,6 +6,7 @@
         string Email,
         string Role,
         string? LinkedInUrl,
-        string? InstagramUrl
+        string? InstagramUrl,
+        string? AvatarUrl
     );
 }

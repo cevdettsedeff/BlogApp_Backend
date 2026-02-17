@@ -23,7 +23,6 @@ public sealed class GetPostBySlugHandler : IGetPostBySlugHandler
         var language = query.Language;
 
         var post = await _db.Posts
-            .Include(p => p.Category).ThenInclude(c => c.Translations)
             .Include(p => p.Author)
             .Include(p => p.PostTags)
                 .ThenInclude(pt => pt.Tag)
@@ -35,7 +34,12 @@ public sealed class GetPostBySlugHandler : IGetPostBySlugHandler
         if (post is null)
             throw new NotFoundException("Post not found.");
 
-        var categoryTranslation = PickTranslation(post.Category.Translations, language);
+        var categoryTranslations = await _db.CategoryTranslations
+            .AsNoTracking()
+            .Where(t => t.CategoryId == post.CategoryId)
+            .ToListAsync(ct);
+
+        var categoryTranslation = PickTranslation(categoryTranslations, language);
 
         var tagSlugs = post.PostTags
             .Select(pt => PickTranslation(pt.Tag.Translations, language)?.Slug)
@@ -73,7 +77,8 @@ public sealed class GetPostBySlugHandler : IGetPostBySlugHandler
                 p.Title,
                 p.Slug,
                 p.CoverImageUrl,
-                p.Category.Translations
+                _db.CategoryTranslations
+                    .Where(t => t.CategoryId == p.CategoryId)
                     .Where(t => t.Language == language)
                     .Select(t => t.Slug)
                     .FirstOrDefault() ?? string.Empty,
@@ -97,7 +102,8 @@ public sealed class GetPostBySlugHandler : IGetPostBySlugHandler
                     p.Title,
                     p.Slug,
                     p.CoverImageUrl,
-                    p.Category.Translations
+                    _db.CategoryTranslations
+                        .Where(t => t.CategoryId == p.CategoryId)
                         .Where(t => t.Language == language)
                         .Select(t => t.Slug)
                         .FirstOrDefault() ?? string.Empty,
@@ -117,7 +123,7 @@ public sealed class GetPostBySlugHandler : IGetPostBySlugHandler
             post.CoverImageUrl,
             categoryTranslation?.Name ?? string.Empty,
             categoryTranslation?.Slug ?? string.Empty,
-            post.Author.DisplayName,
+            post.Author?.DisplayName ?? string.Empty,
             post.PublishedAt,
             post.ViewCount,
             readingTimeMinutes,

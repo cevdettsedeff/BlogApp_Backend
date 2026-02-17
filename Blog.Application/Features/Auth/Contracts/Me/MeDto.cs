@@ -7,6 +7,7 @@
         string Role,
         Guid? AuthorId,
         string? LinkedInUrl,
-        string? InstagramUrl
+        string? InstagramUrl,
+        string? AvatarUrl
     );
 }

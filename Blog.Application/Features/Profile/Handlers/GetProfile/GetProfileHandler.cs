@@ -26,6 +26,13 @@ public sealed class GetProfileHandler : IGetProfileHandler
 
         if (user is null) throw new InvalidOperationException("User not found.");
 
-        return new ProfileDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), user.LinkedInUrl, user.InstagramUrl);
+        return new ProfileDto(
+            user.Id,
+            user.DisplayName,
+            user.Email,
+            user.Role.ToString(),
+            user.LinkedInUrl,
+            user.InstagramUrl,
+            user.AvatarUrl);
     }
 }

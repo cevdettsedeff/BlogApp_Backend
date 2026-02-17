@@ -23,8 +23,10 @@ namespace Blog.Domain.Entities
 
         public string? LinkedInUrl { get; set; }
         public string? InstagramUrl { get; set; }
+        public string? AvatarUrl { get; set; }
 
         public ICollection<UserFavoritePost> FavoritePosts { get; set; } = new List<UserFavoritePost>();
+        public ICollection<UserSupportRequest> SupportRequests { get; set; } = new List<UserSupportRequest>();
         public ICollection<UserExternalLogin> ExternalLogins { get; set; } = new List<UserExternalLogin>();
         public ICollection<Comment> Comments { get; set; } = new List<Comment>();
     }

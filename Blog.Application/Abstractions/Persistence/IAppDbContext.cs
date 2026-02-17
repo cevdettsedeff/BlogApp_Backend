@@ -18,6 +18,7 @@ namespace Blog.Application.Abstractions.Persistence
         DbSet<UserEmailVerificationToken> UserEmailVerificationTokens { get; }
         DbSet<UserPasswordResetToken> UserPasswordResetTokens { get; }
         DbSet<AuditLog> AuditLogs { get; }
+        DbSet<UserSupportRequest> UserSupportRequests { get; }
 
 
         // (Bir sonraki adımda eklenecek ama şimdiden uyumlu)

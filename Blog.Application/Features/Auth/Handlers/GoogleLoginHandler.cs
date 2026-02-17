@@ -132,7 +132,15 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
             access,
             refreshRaw,
             expiresAt,
-            new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), authorId, user.LinkedInUrl, user.InstagramUrl)
+            new MeDto(
+                user.Id,
+                user.DisplayName,
+                user.Email,
+                user.Role.ToString(),
+                authorId,
+                user.LinkedInUrl,
+                user.InstagramUrl,
+                user.AvatarUrl)
         );
     }
 

@@ -22,7 +22,11 @@ public sealed class GetCategoryBySlugHandler : IGetCategoryBySlugHandler
         var category = await _db.CategoryTranslations
             .AsNoTracking()
             .Where(x => x.Language == language && x.Slug == s)
-            .Select(x => new CategoryDto(x.CategoryId, x.Name, x.Slug, x.Category.ImageUrl))
+            .Select(x => new CategoryDto(
+                x.CategoryId,
+                x.Name,
+                x.Slug,
+                null))
             .FirstOrDefaultAsync(ct);
 
         if (category is null)

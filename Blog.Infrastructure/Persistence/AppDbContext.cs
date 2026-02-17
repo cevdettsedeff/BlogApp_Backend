@@ -29,6 +29,7 @@ namespace Blog.Infrastructure.Persistence
         public DbSet<UserEmailVerificationToken> UserEmailVerificationTokens => Set<UserEmailVerificationToken>();
         public DbSet<UserPasswordResetToken> UserPasswordResetTokens => Set<UserPasswordResetToken>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+        public DbSet<UserSupportRequest> UserSupportRequests => Set<UserSupportRequest>();
         public DbSet<Tag> Tags => Set<Tag>();
         public DbSet<TagTranslation> TagTranslations => Set<TagTranslation>();
         public DbSet<PostTag> PostTags => Set<PostTag>();

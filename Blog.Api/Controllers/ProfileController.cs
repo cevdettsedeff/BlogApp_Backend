@@ -1,10 +1,12 @@
 ﻿using Blog.Application.Features.Profile.Contracts.GetProfile;
 using Blog.Application.Features.Profile.Contracts.UpdateEmail;
 using Blog.Application.Features.Profile.Contracts.UpdatePassword;
+using Blog.Application.Features.Profile.Contracts.UpdateProfile;
 using Blog.Application.Features.Profile.Contracts.UpdateSocials;
 using Blog.Application.Features.Profile.Handlers.GetProfile;
 using Blog.Application.Features.Profile.Handlers.UpdateEmail;
 using Blog.Application.Features.Profile.Handlers.UpdatePassword;
+using Blog.Application.Features.Profile.Handlers.UpdateProfile;
 using Blog.Application.Features.Profile.Handlers.UpdateSocials;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,6 +29,16 @@ public sealed class ProfileController : ControllerBase
         [FromServices] IGetProfileHandler handler,
         CancellationToken ct)
         => Ok(await handler.Handle(new GetProfileQuery(), ct));
+
+    /// <summary>
+    /// Ad soyad ve email günceller.
+    /// </summary>
+    [HttpPut]
+    public async Task<ActionResult<UpdateProfileResponse>> UpdateProfile(
+        [FromServices] IUpdateProfileHandler handler,
+        [FromBody] UpdateProfileRequest request,
+        CancellationToken ct)
+        => Ok(await handler.Handle(request, ct));
 
     /// <summary>
     /// Email günceller.

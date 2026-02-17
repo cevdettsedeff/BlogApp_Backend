@@ -39,6 +39,14 @@ public sealed class GetMeHandler : IGetMeHandler
             .Select(x => (Guid?)x.Id)
             .FirstOrDefaultAsync(ct);
 
-        return new MeDto(user.Id, user.DisplayName, user.Email, user.Role.ToString(), authorId, user.LinkedInUrl, user.InstagramUrl);
+        return new MeDto(
+            user.Id,
+            user.DisplayName,
+            user.Email,
+            user.Role.ToString(),
+            authorId,
+            user.LinkedInUrl,
+            user.InstagramUrl,
+            user.AvatarUrl);
     }
 }

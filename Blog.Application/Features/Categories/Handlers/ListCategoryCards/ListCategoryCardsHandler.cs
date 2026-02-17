@@ -26,8 +26,11 @@ public sealed class ListCategoryCardsHandler : IListCategoryCardsHandler
                 t.CategoryId,
                 t.Name,
                 t.Slug,
-                t.Category.ImageUrl,
-                t.Category.Posts.Count(p => p.Status == PostStatus.Published && p.Language == language)
+                null,
+                _db.Posts.Count(p =>
+                    p.CategoryId == t.CategoryId &&
+                    p.Status == PostStatus.Published &&
+                    p.Language == language)
             ))
             .ToListAsync(ct);
 

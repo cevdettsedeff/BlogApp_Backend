@@ -7,6 +7,17 @@ namespace Blog.Api.Middlewares;
 
 public sealed class ExceptionHandlingMiddleware : IMiddleware
 {
+    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+    private readonly IHostEnvironment _environment;
+
+    public ExceptionHandlingMiddleware(
+        ILogger<ExceptionHandlingMiddleware> logger,
+        IHostEnvironment environment)
+    {
+        _logger = logger;
+        _environment = environment;
+    }
+
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         try
@@ -38,8 +49,20 @@ public sealed class ExceptionHandlingMiddleware : IMiddleware
             // Geçiş dönemi: custom exception'a geçene kadar 400
             await Write(context, HttpStatusCode.BadRequest, new { message = ex.Message });
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
+
+            if (_environment.IsDevelopment())
+            {
+                await Write(context, HttpStatusCode.InternalServerError, new
+                {
+                    message = ex.Message,
+                    exceptionType = ex.GetType().Name
+                });
+                return;
+            }
+
             await Write(context, HttpStatusCode.InternalServerError, new { message = "Unexpected error." });
         }
     }
