@@ -21,14 +21,14 @@ public sealed class GetPostByIdHandler : IGetPostByIdHandler
     public async Task<AdminPostDetailDto> Handle(GetPostByIdQuery query, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var user = await _db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == _currentUser.UserId.Value, ct);
 
         if (user is null)
-            throw new UnauthorizedAccessException("User not found.");
+            throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         var q = _db.Posts.AsNoTracking()
             .Where(p => p.Id == query.Id);
@@ -60,6 +60,6 @@ public sealed class GetPostByIdHandler : IGetPostByIdHandler
             ))
             .FirstOrDefaultAsync(ct);
 
-        return post ?? throw new InvalidOperationException("Post not found.");
+        return post ?? throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
     }
 }

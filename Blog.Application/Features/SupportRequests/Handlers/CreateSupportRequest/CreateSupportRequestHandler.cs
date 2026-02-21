@@ -23,12 +23,12 @@ public sealed class CreateSupportRequestHandler : ICreateSupportRequestHandler
 
     public async Task<CreateSupportRequestResponse> Handle(CreateSupportRequestRequest request, CancellationToken ct)
     {
-        var userId = _current.UserId ?? throw new UnauthorizedAccessException("User is not authenticated.");
+        var userId = _current.UserId ?? throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "User is not authenticated.");
 
         var user = await _db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == userId, ct)
-            ?? throw new KeyNotFoundException("User not found.");
+            ?? throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         var entity = new UserSupportRequest
         {

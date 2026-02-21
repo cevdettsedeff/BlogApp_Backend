@@ -1,5 +1,6 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Exceptions;
 using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
 using Microsoft.EntityFrameworkCore;
@@ -25,14 +26,14 @@ public sealed class GetMeHandler : IGetMeHandler
     public async Task<MeDto> Handle(GetMeQuery query, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var user = await _db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == _currentUser.UserId.Value, ct);
 
         if (user is null)
-            throw new InvalidOperationException("User not found.");
+            throw new ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         var authorId = await _db.AuthorProfiles
             .Where(x => x.UserId == user.Id)

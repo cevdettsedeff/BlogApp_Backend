@@ -21,8 +21,8 @@ public sealed class ListCommentRepliesHandler : IListCommentRepliesHandler
     {
         var parent = await _db.Comments.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == query.CommentId, ct);
-        if (parent is null) throw new InvalidOperationException("Comment not found.");
-        if (parent.Status != CommentStatus.Approved) throw new InvalidOperationException("Comment not approved.");
+        if (parent is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.CommentNotFound, "Comment not found.");
+        if (parent.Status != CommentStatus.Approved) throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.CommentNotApproved, "Comment not approved.");
 
         var directReplies = await _db.Comments.AsNoTracking()
             .Where(c =>

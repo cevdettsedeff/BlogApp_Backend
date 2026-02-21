@@ -1,4 +1,4 @@
-ï»¿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Common.Exceptions;
 using Blog.Application.Features.Favorites.Contracts.AddFavorite;
@@ -21,14 +21,14 @@ public sealed class AddFavoriteHandler : IAddFavoriteHandler
     public async Task<AddFavoriteResponse> Handle(AddFavoriteRequest request, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var userId = _currentUser.UserId.Value;
 
-        // Post var mÄ±? (soft delete ise global filter yÃ¼zÃ¼nden yok sayÄ±lÄ±r)
+        // Post var mý? (soft delete ise global filter yüzünden yok sayýlýr)
         var postExists = await _db.Posts.AnyAsync(x => x.Id == request.PostId, ct);
         if (!postExists)
-            throw new NotFoundException("Post not found.");
+            throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
 
         // Zaten favoride mi?
         var already = await _db.UserFavoritePosts

@@ -21,12 +21,12 @@ public sealed class LikeCommentHandler : ILikeCommentHandler
     public async Task<ReactCommentResponse> Handle(Guid commentId, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new InvalidOperationException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var comment = await _db.Comments.FirstOrDefaultAsync(x => x.Id == commentId, ct);
-        if (comment is null) throw new InvalidOperationException("Comment not found.");
+        if (comment is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.CommentNotFound, "Comment not found.");
         if (comment.Status != CommentStatus.Approved)
-            throw new InvalidOperationException("Comment not approved.");
+            throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.CommentNotApproved, "Comment not approved.");
 
         var userId = _currentUser.UserId.Value;
         var reaction = await _db.CommentReactions

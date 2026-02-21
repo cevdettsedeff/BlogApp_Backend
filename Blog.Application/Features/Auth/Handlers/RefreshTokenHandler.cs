@@ -4,6 +4,7 @@ using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
 using Blog.Application.Features.Auth.Contracts.RefreshToken;
+using Blog.Application.Common.Exceptions;
 using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -41,7 +42,7 @@ public sealed class RefreshTokenHandler : IRefreshTokenHandler
     public async Task<AuthResult> Handle(RefreshTokenRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.RefreshToken))
-            throw new InvalidOperationException("Refresh token required.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.RefreshTokenRequired, "Refresh token required.");
 
         var now = _clock.UtcNow;
         var tokenHash = TokenHash(request.RefreshToken);
@@ -58,7 +59,7 @@ public sealed class RefreshTokenHandler : IRefreshTokenHandler
                 UserAgent = _client.UserAgent
             });
             await _db.SaveChangesAsync(ct);
-            throw new InvalidOperationException("Invalid refresh token.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidRefreshToken, "Invalid refresh token.");
         }
 
         if (rt.IsRevoked)
@@ -76,7 +77,7 @@ public sealed class RefreshTokenHandler : IRefreshTokenHandler
                 UserAgent = _client.UserAgent
             });
             await _db.SaveChangesAsync(ct);
-            throw new InvalidOperationException("Invalid refresh token.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidRefreshToken, "Invalid refresh token.");
         }
 
         if (rt.IsExpired(now))
@@ -89,7 +90,7 @@ public sealed class RefreshTokenHandler : IRefreshTokenHandler
                 UserAgent = _client.UserAgent
             });
             await _db.SaveChangesAsync(ct);
-            throw new InvalidOperationException("Invalid refresh token.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidRefreshToken, "Invalid refresh token.");
         }
 
         // rotate: eski token revoke

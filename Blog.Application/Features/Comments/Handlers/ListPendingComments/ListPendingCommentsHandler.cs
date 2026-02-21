@@ -27,6 +27,7 @@ public sealed class ListPendingCommentsHandler : IListPendingCommentsHandler
             .Select(c => new PendingCommentDto(
                 c.Id,
                 c.PostId,
+                c.Post.Slug,
                 c.ParentCommentId,
                 c.Post.Title,
                 c.Content,

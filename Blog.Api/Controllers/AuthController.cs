@@ -11,11 +11,14 @@ using Blog.Application.Features.Auth.Handlers.EmailVerification;
 using Blog.Application.Features.Auth.Handlers.PasswordReset;
 using Blog.Application.Features.Auth.Contracts.TwoFactor;
 using Blog.Application.Features.Auth.Handlers.TwoFactor;
+using Blog.Api.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using Blog.Application.Options;
+using System.Security.Cryptography;
 
 namespace Blog.Api.Controllers;
 
@@ -26,6 +29,9 @@ namespace Blog.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
+    private const string CsrfCookieName = "csrf_token";
+    private const string CsrfHeaderName = "X-CSRF-Token";
+
     /// <summary>
     /// Yeni kullanıcı kaydı oluşturur.
     /// </summary>
@@ -77,9 +83,13 @@ public sealed class AuthController : ControllerBase
     public async Task<ActionResult<AuthResponse>> Refresh(
         [FromServices] IRefreshTokenHandler handler,
         [FromServices] IOptions<SecurityOptions> securityOptions,
+        [FromServices] IConfiguration configuration,
         [FromBody] RefreshTokenRequest request,
         CancellationToken ct)
     {
+        if (!IsTrustedBrowserOrigin(Request, configuration) || !HasValidCsrfToken(Request))
+            return ForbiddenRequest("Invalid antiforgery validation.");
+
         var token = request.RefreshToken ?? Request.Cookies[securityOptions.Value.RefreshCookie.Name];
         var res = await handler.Handle(new RefreshTokenRequest(token), ct);
         SetRefreshCookie(res.RefreshToken, securityOptions);
@@ -93,9 +103,13 @@ public sealed class AuthController : ControllerBase
     public async Task<ActionResult<LogoutResponse>> Logout(
         [FromServices] ILogoutHandler handler,
         [FromServices] IOptions<SecurityOptions> securityOptions,
+        [FromServices] IConfiguration configuration,
         [FromBody] LogoutRequest request,
         CancellationToken ct)
     {
+        if (!IsTrustedBrowserOrigin(Request, configuration) || !HasValidCsrfToken(Request))
+            return ForbiddenRequest("Invalid antiforgery validation.");
+
         var token = request.RefreshToken ?? Request.Cookies[securityOptions.Value.RefreshCookie.Name];
         var res = await handler.Handle(new LogoutRequest(token), ct);
         ClearRefreshCookie(securityOptions);
@@ -207,6 +221,8 @@ public sealed class AuthController : ControllerBase
             SameSite = sameSite,
             Path = opt.Path
         });
+
+        SetCsrfCookie(opt.Secure, sameSite);
     }
 
     private void ClearRefreshCookie(IOptions<SecurityOptions> securityOptions)
@@ -216,5 +232,69 @@ public sealed class AuthController : ControllerBase
         {
             Path = opt.Path
         });
+
+        Response.Cookies.Delete(CsrfCookieName, new CookieOptions
+        {
+            Path = "/"
+        });
+    }
+
+    private static bool IsTrustedBrowserOrigin(HttpRequest request, IConfiguration configuration)
+    {
+        var allowedOrigins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
+
+        var origin = request.Headers.Origin.ToString();
+        if (!string.IsNullOrWhiteSpace(origin))
+        {
+            return allowedOrigins.Any(allowed => string.Equals(
+                allowed.TrimEnd('/'),
+                origin.TrimEnd('/'),
+                StringComparison.OrdinalIgnoreCase));
+        }
+
+        var secFetchSite = request.Headers["Sec-Fetch-Site"].ToString();
+        if (string.Equals(secFetchSite, "cross-site", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool HasValidCsrfToken(HttpRequest request)
+    {
+        var cookieToken = request.Cookies[CsrfCookieName];
+        if (string.IsNullOrWhiteSpace(cookieToken))
+            return false;
+
+        var headerToken = request.Headers[CsrfHeaderName].ToString();
+        if (string.IsNullOrWhiteSpace(headerToken))
+            return false;
+
+        return string.Equals(cookieToken, headerToken, StringComparison.Ordinal);
+    }
+
+    private void SetCsrfCookie(bool secure, SameSiteMode sameSite)
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .Replace("+", "-")
+            .Replace("/", "_")
+            .Replace("=", "");
+
+        Response.Cookies.Append(CsrfCookieName, token, new CookieOptions
+        {
+            HttpOnly = false,
+            Secure = secure,
+            SameSite = sameSite,
+            Path = "/"
+        });
+    }
+
+    private ActionResult ForbiddenRequest(string message)
+    {
+        return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(
+            Message: message,
+            Code: Blog.Application.Common.Exceptions.ErrorCodes.Forbidden,
+            CorrelationId: HttpContext.TraceIdentifier));
     }
 }

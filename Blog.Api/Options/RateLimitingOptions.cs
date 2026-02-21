@@ -4,6 +4,7 @@ namespace Blog.Api.Options
     {
         public FixedWindowOptions Auth { get; set; } = new();
         public FixedWindowOptions Reactions { get; set; } = new();
+        public FixedWindowOptions ClientLogs { get; set; } = new();
     }
 
     public sealed class FixedWindowOptions

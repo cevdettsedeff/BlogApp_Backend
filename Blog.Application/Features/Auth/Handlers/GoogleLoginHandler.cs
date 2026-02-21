@@ -6,6 +6,7 @@ using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
 using Blog.Domain.Entities;
 using Blog.Application.Common.Security;
+using Blog.Application.Common.Exceptions;
 using Blog.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -93,10 +94,10 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
         if (user.TwoFactorEnabled)
         {
             if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
-                throw new InvalidOperationException("2FA code required.");
+                throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorRequired, "2FA code required.");
             if (string.IsNullOrWhiteSpace(user.TwoFactorSecret) ||
                 !TotpProvider.VerifyCode(user.TwoFactorSecret, request.TwoFactorCode))
-                throw new InvalidOperationException("Invalid 2FA code.");
+                throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorInvalid, "Invalid 2FA code.");
         }
 
         var (access, expiresAt) = _tokens.CreateAccessToken(user);

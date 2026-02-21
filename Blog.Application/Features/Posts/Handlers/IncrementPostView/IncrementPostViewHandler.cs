@@ -21,9 +21,9 @@ public sealed class IncrementPostViewHandler : IIncrementPostViewHandler
     public async Task<IncrementPostViewResponse> Handle(IncrementPostViewRequest request, CancellationToken ct)
     {
         var post = await _db.Posts.FirstOrDefaultAsync(p => p.Id == request.PostId, ct);
-        if (post is null) throw new NotFoundException("Post not found.");
+        if (post is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
         if (post.Status != PostStatus.Published)
-            throw new InvalidOperationException("Post not published.");
+            throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.PostNotPublished, "Post not published.");
 
         post.ViewCount += 1;
         await _db.SaveChangesAsync(ct);

@@ -20,7 +20,7 @@ public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
     {
         var category = await _db.Categories.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (category is null)
-            throw new InvalidOperationException("Category not found.");
+            throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.CategoryNotFound, "Category not found.");
 
         var language = SupportedLanguages.ParseOrDefault(request.Language);
         var newSlug = request.Slug.Trim().ToLowerInvariant();
@@ -28,7 +28,7 @@ public sealed class UpdateCategoryHandler : IUpdateCategoryHandler
         var slugConflict = await _db.CategoryTranslations
             .AnyAsync(x => x.CategoryId != id && x.Language == language && x.Slug == newSlug, ct);
         if (slugConflict)
-            throw new InvalidOperationException("Category slug already exists.");
+            throw new Blog.Application.Common.Exceptions.ApiException(409, Blog.Application.Common.Exceptions.ErrorCodes.CategorySlugExists, "Category slug already exists.");
 
         var translation = await _db.CategoryTranslations
             .FirstOrDefaultAsync(x => x.CategoryId == id && x.Language == language, ct);

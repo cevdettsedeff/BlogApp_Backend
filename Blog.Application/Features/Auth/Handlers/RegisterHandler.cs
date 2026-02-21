@@ -1,6 +1,7 @@
 using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Common;
 using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Exceptions;
 using Blog.Application.Features.Auth.Contracts.Register;
 using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +32,7 @@ public sealed class RegisterHandler : IRegisterHandler
 
         var exists = await _db.Users.AnyAsync(x => x.Email == email, ct);
         if (exists)
-            throw new InvalidOperationException("Email already in use.");
+            throw new ApiException(409, Blog.Application.Common.Exceptions.ErrorCodes.EmailAlreadyInUse, "Email already in use.");
 
         var user = new User
         {

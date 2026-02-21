@@ -36,7 +36,7 @@ public sealed class ResetPasswordHandler : IResetPasswordHandler
             .FirstOrDefaultAsync(x => x.TokenHash == tokenHash, ct);
 
         if (token is null || token.IsUsed || token.IsExpired(now))
-            throw new InvalidOperationException("Invalid token.");
+            throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidToken, "Invalid token.");
 
         token.UsedAt = now;
 

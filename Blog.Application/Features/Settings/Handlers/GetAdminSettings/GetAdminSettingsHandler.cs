@@ -19,7 +19,7 @@ public sealed class GetAdminSettingsHandler : IGetAdminSettingsHandler
             .Include(x => x.Translations)
             .FirstOrDefaultAsync(ct);
         if (s is null)
-            throw new InvalidOperationException("Settings not initialized.");
+            throw new Blog.Application.Common.Exceptions.ApiException(500, Blog.Application.Common.Exceptions.ErrorCodes.SettingsNotInitialized, "Settings not initialized.");
 
         var language = query.Language;
         var translation = PickTranslation(s.Translations, language);

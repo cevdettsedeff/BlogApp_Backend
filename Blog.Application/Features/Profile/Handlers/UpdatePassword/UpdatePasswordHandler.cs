@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Profile.Contracts.UpdatePassword;
 using Microsoft.EntityFrameworkCore;
@@ -21,16 +21,16 @@ public sealed class UpdatePasswordHandler : IUpdatePasswordHandler
     public async Task<UpdatePasswordResponse> Handle(UpdatePasswordRequest request, CancellationToken ct)
     {
         if (!_current.IsAuthenticated || _current.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == _current.UserId.Value, ct);
-        if (user is null) throw new InvalidOperationException("User not found.");
+        if (user is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         if (string.IsNullOrWhiteSpace(user.PasswordHash))
-            throw new InvalidOperationException("This account uses Google sign-in.");
+            throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.GoogleSignInOnly, "This account uses Google sign-in.");
 
         if (!_hasher.Verify(request.CurrentPassword, user.PasswordHash))
-            throw new InvalidOperationException("Current password is incorrect.");
+            throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.CurrentPasswordIncorrect, "Current password is incorrect.");
 
         user.PasswordHash = _hasher.Hash(request.NewPassword);
         await _db.SaveChangesAsync(ct);

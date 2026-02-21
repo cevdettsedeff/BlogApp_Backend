@@ -1,6 +1,7 @@
 using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Common;
 using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Exceptions;
 using Blog.Application.Common.Security;
 using Blog.Application.Features.Auth.Contracts.TwoFactor;
 using Blog.Domain.Entities;
@@ -29,15 +30,15 @@ public sealed class TwoFactorDisableHandler : ITwoFactorDisableHandler
     public async Task<bool> Handle(TwoFactorDisableRequest request, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new InvalidOperationException("Authentication required.");
+            throw new ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var user = await _db.Users.FirstAsync(x => x.Id == _currentUser.UserId.Value, ct);
 
         if (string.IsNullOrWhiteSpace(user.TwoFactorSecret))
-            throw new InvalidOperationException("2FA not initialized.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorNotInitialized, "2FA not initialized.");
 
         if (!TotpProvider.VerifyCode(user.TwoFactorSecret, request.Code))
-            throw new InvalidOperationException("Invalid 2FA code.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorInvalid, "Invalid 2FA code.");
 
         user.TwoFactorEnabled = false;
         user.TwoFactorSecret = null;

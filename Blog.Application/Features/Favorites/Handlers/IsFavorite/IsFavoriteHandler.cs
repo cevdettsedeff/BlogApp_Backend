@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Favorites.Contracts.IsFavorite;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,7 @@ public sealed class IsFavoriteHandler : IIsFavoriteHandler
     public async Task<IsFavoriteResponse> Handle(IsFavoriteQuery query, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var userId = _currentUser.UserId.Value;
 

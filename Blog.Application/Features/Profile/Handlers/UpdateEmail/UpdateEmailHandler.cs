@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Profile.Contracts.UpdateEmail;
 using Microsoft.EntityFrameworkCore;
@@ -19,15 +19,15 @@ public sealed class UpdateEmailHandler : IUpdateEmailHandler
     public async Task<UpdateEmailResponse> Handle(UpdateEmailRequest request, CancellationToken ct)
     {
         if (!_current.IsAuthenticated || _current.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var newEmail = request.NewEmail.Trim().ToLowerInvariant();
 
         var emailTaken = await _db.Users.AnyAsync(x => x.Email == newEmail && x.Id != _current.UserId.Value, ct);
-        if (emailTaken) throw new InvalidOperationException("Email already in use.");
+        if (emailTaken) throw new Blog.Application.Common.Exceptions.ApiException(409, Blog.Application.Common.Exceptions.ErrorCodes.EmailAlreadyInUse, "Email already in use.");
 
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == _current.UserId.Value, ct);
-        if (user is null) throw new InvalidOperationException("User not found.");
+        if (user is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         user.Email = newEmail;
         await _db.SaveChangesAsync(ct);

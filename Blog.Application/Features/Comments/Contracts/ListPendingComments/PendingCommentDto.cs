@@ -3,6 +3,7 @@
     public sealed record PendingCommentDto(
         Guid Id,
         Guid PostId,
+        string? PostSlug,
         Guid? ParentCommentId,
         string PostTitle,
         string Content,

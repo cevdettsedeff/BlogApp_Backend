@@ -32,7 +32,7 @@ public sealed class GetPostBySlugHandler : IGetPostBySlugHandler
                 ct);
 
         if (post is null)
-            throw new NotFoundException("Post not found.");
+            throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
 
         var categoryTranslations = await _db.CategoryTranslations
             .AsNoTracking()

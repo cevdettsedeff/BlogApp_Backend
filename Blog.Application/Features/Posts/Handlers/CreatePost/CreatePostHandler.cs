@@ -21,31 +21,31 @@ public sealed class CreatePostHandler : ICreatePostHandler
 
     public async Task<CreatePostResponse> Handle(CreatePostRequest request, CancellationToken ct)
     {
-        var currentUserId = _currentUser.UserId ?? throw new UnauthorizedAccessException("Login required.");
+        var currentUserId = _currentUser.UserId ?? throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.LoginRequired, "Login required.");
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == currentUserId, ct)
-                   ?? throw new UnauthorizedAccessException("User not found.");
+                   ?? throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         Guid authorId;
         if (user.Role == UserRole.Author)
         {
             var author = await _db.AuthorProfiles.FirstOrDefaultAsync(x => x.UserId == user.Id, ct);
-            if (author is null) throw new InvalidOperationException("Author profile not found.");
+            if (author is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.AuthorProfileNotFound, "Author profile not found.");
             authorId = author.Id;
         }
         else if (user.Role == UserRole.Admin)
         {
             if (!await _db.AuthorProfiles.AnyAsync(x => x.Id == request.AuthorId, ct))
-                throw new InvalidOperationException("Author not found.");
+                throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.AuthorNotFound, "Author not found.");
             authorId = request.AuthorId;
         }
         else
         {
-            throw new UnauthorizedAccessException("Only admin or author can create posts.");
+            throw new Blog.Application.Common.Exceptions.ApiException(403, Blog.Application.Common.Exceptions.ErrorCodes.PostCreateForbidden, "Only admin or author can create posts.");
         }
 
         // FK guards
         if (!await _db.Categories.AnyAsync(x => x.Id == request.CategoryId, ct))
-            throw new InvalidOperationException("Category not found.");
+            throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.CategoryNotFound, "Category not found.");
 
         var language = SupportedLanguages.ParseOrDefault(request.Language);
         var slug = await GenerateUniqueSlug(request.Title, language, ct);

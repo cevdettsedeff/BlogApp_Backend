@@ -127,3 +127,16 @@ dotnet restore
 dotnet build
 dotnet run --project src/Blog.Api
 ```
+
+## Docker
+
+- Backend için `Dockerfile` eklendi.
+- Tüm stack (frontend + backend + postgres) için `docker-compose.yml` dosyası frontend repo kökünde yer alır:
+  `C:\Users\Cevsev\Desktop\BlogApp_Frontend\docker-compose.yml`
+
+Çalıştırma:
+
+```bash
+cd C:\Users\Cevsev\Desktop\BlogApp_Frontend
+docker compose up --build
+```

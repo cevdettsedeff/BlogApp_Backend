@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Profile.Contracts.UpdateSocials;
 using Microsoft.EntityFrameworkCore;
@@ -19,10 +19,10 @@ public sealed class UpdateSocialsHandler : IUpdateSocialsHandler
     public async Task<UpdateSocialsResponse> Handle(UpdateSocialsRequest request, CancellationToken ct)
     {
         if (!_current.IsAuthenticated || _current.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == _current.UserId.Value, ct);
-        if (user is null) throw new InvalidOperationException("User not found.");
+        if (user is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         user.LinkedInUrl = request.LinkedInUrl;
         user.InstagramUrl = request.InstagramUrl;

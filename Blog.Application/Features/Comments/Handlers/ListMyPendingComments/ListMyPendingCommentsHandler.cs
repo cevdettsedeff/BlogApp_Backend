@@ -21,7 +21,7 @@ public sealed class ListMyPendingCommentsHandler : IListMyPendingCommentsHandler
     public async Task<IReadOnlyList<PendingCommentDto>> Handle(ListMyPendingCommentsQuery query, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new InvalidOperationException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var userId = _currentUser.UserId.Value;
         var page = query.Paging.Page;
@@ -40,6 +40,7 @@ public sealed class ListMyPendingCommentsHandler : IListMyPendingCommentsHandler
             .Select(c => new PendingCommentDto(
                 c.Id,
                 c.PostId,
+                c.Post.Slug,
                 c.ParentCommentId,
                 c.Post.Title ?? string.Empty,
                 c.Content,

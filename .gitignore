@@ -363,3 +363,6 @@ MigrationBackup/
 FodyWeavers.xsd
 # EF Core migrations
 Blog.Infrastructure/Migrations/
+
+# API runtime logs
+Blog.Api/logs/

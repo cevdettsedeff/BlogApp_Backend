@@ -98,7 +98,7 @@ namespace Blog.Application.Common.Security
             foreach (var c in cleaned)
             {
                 var index = alphabet.IndexOf(c);
-                if (index < 0) throw new InvalidOperationException("Invalid base32.");
+                if (index < 0) throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidBase32, "Invalid base32.");
 
                 bitBuffer = (bitBuffer << 5) | index;
                 bitCount += 5;

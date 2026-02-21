@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Settings.Contracts.SetFeaturedPost;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,11 +14,11 @@ public sealed class SetFeaturedPostHandler : ISetFeaturedPostHandler
         if (request.FeaturedPostId.HasValue)
         {
             var postExists = await _db.Posts.AnyAsync(x => x.Id == request.FeaturedPostId.Value, ct);
-            if (!postExists) throw new InvalidOperationException("Post not found.");
+            if (!postExists) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
         }
 
         var s = await _db.SiteSettings.FirstOrDefaultAsync(ct);
-        if (s is null) throw new InvalidOperationException("Settings not initialized.");
+        if (s is null) throw new Blog.Application.Common.Exceptions.ApiException(500, Blog.Application.Common.Exceptions.ErrorCodes.SettingsNotInitialized, "Settings not initialized.");
 
         s.FeaturedPostId = request.FeaturedPostId;
         await _db.SaveChangesAsync(ct);

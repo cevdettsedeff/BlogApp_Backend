@@ -1,6 +1,7 @@
 using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Common;
 using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Common.Exceptions;
 using Blog.Application.Common.Security;
 using Blog.Application.Features.Auth.Contracts.TwoFactor;
 using Blog.Domain.Entities;
@@ -37,7 +38,7 @@ public sealed class TwoFactorSetupHandler : ITwoFactorSetupHandler
     public async Task<TwoFactorSetupResponse> Handle(CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new InvalidOperationException("Authentication required.");
+            throw new ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var user = await _db.Users.FirstAsync(x => x.Id == _currentUser.UserId.Value, ct);
 

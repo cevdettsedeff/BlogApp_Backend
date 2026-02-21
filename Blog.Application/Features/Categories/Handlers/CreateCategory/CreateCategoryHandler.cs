@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Common.Localization;
 using Blog.Application.Features.Categories.Contracts.CreateCategory;
 using Blog.Domain.Entities;
@@ -23,7 +23,7 @@ public sealed class CreateCategoryHandler : ICreateCategoryHandler
         var exists = await _db.CategoryTranslations
             .AnyAsync(x => x.Language == language && x.Slug == slug, ct);
         if (exists)
-            throw new InvalidOperationException("Category slug already exists.");
+            throw new Blog.Application.Common.Exceptions.ApiException(409, Blog.Application.Common.Exceptions.ErrorCodes.CategorySlugExists, "Category slug already exists.");
 
         var category = new Category
         {

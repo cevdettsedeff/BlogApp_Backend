@@ -19,17 +19,17 @@ public sealed class DeletePostHandler : IDeletePostHandler
 
     public async Task<DeletePostResponse> Handle(DeletePostRequest request, CancellationToken ct)
     {
-        var currentUserId = _currentUser.UserId ?? throw new UnauthorizedAccessException("Login required.");
+        var currentUserId = _currentUser.UserId ?? throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.LoginRequired, "Login required.");
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == currentUserId, ct)
-                   ?? throw new UnauthorizedAccessException("User not found.");
+                   ?? throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         var post = await _db.Posts
             .Include(x => x.Author)
             .FirstOrDefaultAsync(x => x.Id == request.Id, ct);
-        if (post is null) throw new InvalidOperationException("Post not found.");
+        if (post is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
 
         if (user.Role == UserRole.Author && post.Author.UserId != user.Id)
-            throw new UnauthorizedAccessException("You can only delete your own posts.");
+            throw new Blog.Application.Common.Exceptions.ApiException(403, Blog.Application.Common.Exceptions.ErrorCodes.PostDeleteForbidden, "You can only delete your own posts.");
 
         _db.Posts.Remove(post); // soft delete
         await _db.SaveChangesAsync(ct);

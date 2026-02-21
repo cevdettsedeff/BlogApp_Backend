@@ -30,7 +30,7 @@ public sealed class GetCategoryBySlugHandler : IGetCategoryBySlugHandler
             .FirstOrDefaultAsync(ct);
 
         if (category is null)
-            throw new InvalidOperationException("Category not found.");
+            throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.CategoryNotFound, "Category not found.");
 
         return category;
     }

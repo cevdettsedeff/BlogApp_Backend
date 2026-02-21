@@ -14,21 +14,21 @@ public sealed class CreateCommentHandler : ICreateCommentHandler
     {
         // post var mı?
         var postExists = await _db.Posts.AnyAsync(x => x.Id == request.PostId, ct);
-        if (!postExists) throw new InvalidOperationException("Post not found.");
+        if (!postExists) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.PostNotFound, "Post not found.");
 
         // loginli ise user var mı?
         if (request.UserId.HasValue)
         {
             var userExists = await _db.Users.AnyAsync(x => x.Id == request.UserId.Value, ct);
-            if (!userExists) throw new InvalidOperationException("User not found.");
+            if (!userExists) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
         }
 
         Comment? parent = null;
         if (request.ParentCommentId.HasValue)
         {
             parent = await _db.Comments.FirstOrDefaultAsync(x => x.Id == request.ParentCommentId.Value, ct);
-            if (parent is null) throw new InvalidOperationException("Parent comment not found.");
-            if (parent.PostId != request.PostId) throw new InvalidOperationException("Parent comment belongs to another post.");
+            if (parent is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.ParentCommentNotFound, "Parent comment not found.");
+            if (parent.PostId != request.PostId) throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.ParentCommentPostMismatch, "Parent comment belongs to another post.");
 
             if (parent.ParentCommentId.HasValue)
             {
@@ -36,7 +36,7 @@ public sealed class CreateCommentHandler : ICreateCommentHandler
                     x => x.Id == parent.ParentCommentId.Value && x.ParentCommentId != null,
                     ct);
                 if (parentOfParentIsReply)
-                    throw new InvalidOperationException("Reply depth limit exceeded.");
+                    throw new Blog.Application.Common.Exceptions.ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.ReplyDepthLimitExceeded, "Reply depth limit exceeded.");
             }
         }
 

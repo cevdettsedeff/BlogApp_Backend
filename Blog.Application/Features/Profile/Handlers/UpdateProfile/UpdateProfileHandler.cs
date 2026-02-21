@@ -19,16 +19,16 @@ public sealed class UpdateProfileHandler : IUpdateProfileHandler
     public async Task<UpdateProfileResponse> Handle(UpdateProfileRequest request, CancellationToken ct)
     {
         if (!_current.IsAuthenticated || _current.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var displayName = request.DisplayName.Trim();
         var email = request.Email.Trim().ToLowerInvariant();
 
         var emailTaken = await _db.Users.AnyAsync(x => x.Email == email && x.Id != _current.UserId.Value, ct);
-        if (emailTaken) throw new InvalidOperationException("Email already in use.");
+        if (emailTaken) throw new Blog.Application.Common.Exceptions.ApiException(409, Blog.Application.Common.Exceptions.ErrorCodes.EmailAlreadyInUse, "Email already in use.");
 
         var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == _current.UserId.Value, ct);
-        if (user is null) throw new InvalidOperationException("User not found.");
+        if (user is null) throw new Blog.Application.Common.Exceptions.ApiException(404, Blog.Application.Common.Exceptions.ErrorCodes.UserNotFound, "User not found.");
 
         user.DisplayName = displayName;
         user.Email = email;

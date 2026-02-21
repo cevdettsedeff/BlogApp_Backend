@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Favorites.Contracts.RemoveFavorite;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +19,7 @@ public sealed class RemoveFavoriteHandler : IRemoveFavoriteHandler
     public async Task<RemoveFavoriteResponse> Handle(RemoveFavoriteRequest request, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var userId = _currentUser.UserId.Value;
 
@@ -29,7 +29,7 @@ public sealed class RemoveFavoriteHandler : IRemoveFavoriteHandler
         if (fav is null)
             return new RemoveFavoriteResponse(true); // idempotent
 
-        _db.UserFavoritePosts.Remove(fav); // favorites için hard delete OK
+        _db.UserFavoritePosts.Remove(fav); // favorites i�in hard delete OK
         await _db.SaveChangesAsync(ct);
 
         return new RemoveFavoriteResponse(true);

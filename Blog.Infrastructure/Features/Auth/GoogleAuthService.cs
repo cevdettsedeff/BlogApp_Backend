@@ -18,6 +18,8 @@ public sealed class GoogleAuthService : IGoogleAuthService
         var clientId = _config["GoogleAuth:ClientId"];
         if (string.IsNullOrWhiteSpace(clientId))
             throw new InvalidOperationException("GoogleAuth:ClientId missing");
+        if (string.IsNullOrWhiteSpace(credential))
+            throw new InvalidOperationException("Google credential missing");
 
         var settings = new GoogleJsonWebSignature.ValidationSettings
         {
@@ -25,6 +27,10 @@ public sealed class GoogleAuthService : IGoogleAuthService
         };
 
         var payload = await GoogleJsonWebSignature.ValidateAsync(credential, settings);
+        if (!payload.EmailVerified)
+            throw new UnauthorizedAccessException("Google email is not verified.");
+        if (string.IsNullOrWhiteSpace(payload.Email))
+            throw new InvalidOperationException("Google account email missing.");
 
         // payload.Subject = "sub"
         var displayName = payload.Name ?? payload.Email ?? "User";

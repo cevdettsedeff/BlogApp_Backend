@@ -1,0 +1,10 @@
+.git
+.gitignore
+.vs
+bin
+obj
+logs
+**/bin
+**/obj
+Dockerfile*
+docker-compose*.yml

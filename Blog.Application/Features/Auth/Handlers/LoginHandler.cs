@@ -5,6 +5,7 @@ using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
 using Blog.Domain.Entities;
 using Blog.Application.Common.Security;
+using Blog.Application.Common.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Blog.Application.Options;
@@ -56,15 +57,15 @@ public sealed class LoginHandler : ILoginHandler
                 Data = $"email={email}"
             });
             await _db.SaveChangesAsync(ct);
-            throw new InvalidOperationException("Invalid credentials.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidCredentials, "Invalid credentials.");
         }
 
         if (user.LockoutEndAt.HasValue && user.LockoutEndAt.Value > _clock.UtcNow)
-            throw new InvalidOperationException("Account locked. Try later.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.AccountLocked, "Account locked. Try later.");
 
         // Google ile açılmış hesaplarda PasswordHash null olabilir (sen öyle yaparsan)
         if (string.IsNullOrWhiteSpace(user.PasswordHash))
-            throw new InvalidOperationException("This account uses Google sign-in.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.GoogleSignInOnly, "This account uses Google sign-in.");
 
         if (!_hasher.Verify(request.Password, user.PasswordHash))
         {
@@ -84,19 +85,19 @@ public sealed class LoginHandler : ILoginHandler
             });
 
             await _db.SaveChangesAsync(ct);
-            throw new InvalidOperationException("Invalid credentials.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.InvalidCredentials, "Invalid credentials.");
         }
 
         if (_security.RequireEmailVerified && user.EmailVerifiedAt is null)
-            throw new InvalidOperationException("Email not verified.");
+            throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.EmailNotVerified, "Email not verified.");
 
         if (user.TwoFactorEnabled)
         {
             if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
-                throw new InvalidOperationException("2FA code required.");
+                throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorRequired, "2FA code required.");
             if (string.IsNullOrWhiteSpace(user.TwoFactorSecret) ||
                 !TotpProvider.VerifyCode(user.TwoFactorSecret, request.TwoFactorCode))
-                throw new InvalidOperationException("Invalid 2FA code.");
+                throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorInvalid, "Invalid 2FA code.");
         }
 
         user.AccessFailedCount = 0;

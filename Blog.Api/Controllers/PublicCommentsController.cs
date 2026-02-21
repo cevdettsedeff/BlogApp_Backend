@@ -1,11 +1,13 @@
 using Blog.Application.Features.Comments.Contracts.CreateComment;
 using Blog.Application.Features.Comments.Contracts.ListCommentsByPost;
+using Blog.Application.Features.Comments.Contracts.ListMyComments;
 using Blog.Application.Features.Comments.Contracts.ListMyPendingComments;
 using Blog.Application.Features.Comments.Contracts.ReactComment;
 using Blog.Application.Contracts.Paging;
 using Blog.Application.Features.Comments.Handlers.CreateComment;
 using Blog.Application.Features.Comments.Handlers.ListCommentsByPost;
 using Blog.Application.Features.Comments.Handlers.ListCommentReplies;
+using Blog.Application.Features.Comments.Handlers.ListMyComments;
 using Blog.Application.Features.Comments.Handlers.ListMyPendingComments;
 using Blog.Application.Features.Comments.Handlers.ReactComment;
 using Microsoft.AspNetCore.Mvc;
@@ -64,6 +66,30 @@ public sealed class PublicCommentsController : ControllerBase
         [FromRoute] Guid commentId,
         CancellationToken ct)
         => Ok(await handler.Handle(new Blog.Application.Features.Comments.Contracts.ListCommentReplies.ListCommentRepliesQuery(commentId), ct));
+
+    /// <summary>
+    /// List current user's comments (Auth).
+    /// </summary>
+    [HttpGet("comments/mine")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
+    public async Task<ActionResult<IReadOnlyList<Blog.Application.Features.Comments.Contracts.ListPendingComments.PendingCommentDto>>> ListMine(
+        [FromServices] IListMyCommentsHandler handler,
+        [FromServices] IOptions<CommentsPagingOptions> pagingOptions,
+        [FromQuery] Guid? postId = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int? pageSize = null,
+        CancellationToken ct = default)
+    {
+        var opt = pagingOptions.Value;
+        var size = pageSize.HasValue && pageSize.Value > 0
+            ? Math.Min(pageSize.Value, opt.MaxPageSize)
+            : opt.DefaultPageSize;
+
+        var safePage = page > 0 ? page : 1;
+
+        return Ok(await handler.Handle(
+            new ListMyCommentsQuery(postId, new PagedRequest(safePage, size)), ct));
+    }
 
     /// <summary>
     /// List current user's pending comments (Auth).

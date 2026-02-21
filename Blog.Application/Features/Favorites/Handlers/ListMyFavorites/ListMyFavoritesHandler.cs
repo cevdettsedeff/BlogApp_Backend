@@ -1,4 +1,4 @@
-ï»¿using Blog.Application.Abstractions.Auth;
+using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Common.Contracts.Paging;
 using Blog.Application.Contracts.Paging;
@@ -21,7 +21,7 @@ public sealed class ListMyFavoritesHandler : IListMyFavoritesHandler
     public async Task<PagedResponse<FavoritePostDto>> Handle(ListMyFavoritesQuery query, CancellationToken ct)
     {
         if (!_currentUser.IsAuthenticated || _currentUser.UserId is null)
-            throw new UnauthorizedAccessException("Authentication required.");
+            throw new Blog.Application.Common.Exceptions.ApiException(401, Blog.Application.Common.Exceptions.ErrorCodes.AuthenticationRequired, "Authentication required.");
 
         var userId = _currentUser.UserId.Value;
 
@@ -34,7 +34,7 @@ public sealed class ListMyFavoritesHandler : IListMyFavoritesHandler
 
         var total = await baseQ.CountAsync(ct);
 
-        // Favoriye eklenme zamanÄ±na gÃ¶re sÄ±ralÄ±yoruz (UserFavoritePost.CreatedAt)
+        // Favoriye eklenme zamanýna göre sýralýyoruz (UserFavoritePost.CreatedAt)
         var items = await baseQ
             .OrderByDescending(x => x.CreatedAt)
             .Skip((page - 1) * size)
