@@ -20,6 +20,7 @@ namespace Blog.Domain.Entities
         public string? TwoFactorSecret { get; set; }
         public int AccessFailedCount { get; set; }
         public DateTimeOffset? LockoutEndAt { get; set; }
+        public DateTimeOffset? LastLoginAt { get; set; }
 
         public string? LinkedInUrl { get; set; }
         public string? InstagramUrl { get; set; }

@@ -1,9 +1,11 @@
 using Blog.Application.Abstractions.Auth;
 using Blog.Application.Abstractions.Common;
+using Blog.Application.Abstractions.Notifications;
 using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Features.Auth.Contracts.GoogleLogin;
 using Blog.Application.Features.Auth.Contracts.Login;
 using Blog.Application.Features.Auth.Contracts.Me;
+using Blog.Application.Features.Auth.Contracts.Realtime;
 using Blog.Domain.Entities;
 using Blog.Application.Common.Security;
 using Blog.Application.Common.Exceptions;
@@ -29,6 +31,7 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
     private readonly IClock _clock;
     private readonly IClientContext _client;
     private readonly SecurityOptions _security;
+    private readonly IRealtimeNotifier _notifier;
 
     public GoogleLoginHandler(
         IAppDbContext db,
@@ -36,7 +39,8 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
         ITokenService tokens,
         IClock clock,
         IClientContext client,
-        IOptions<SecurityOptions> securityOptions)
+        IOptions<SecurityOptions> securityOptions,
+        IRealtimeNotifier notifier)
     {
         _db = db;
         _google = google;
@@ -44,6 +48,7 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
         _clock = clock;
         _client = client;
         _security = securityOptions.Value;
+        _notifier = notifier;
     }
 
     public async Task<AuthResult> Handle(GoogleLoginRequest request, CancellationToken ct)
@@ -100,6 +105,8 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
                 throw new ApiException(400, Blog.Application.Common.Exceptions.ErrorCodes.TwoFactorInvalid, "Invalid 2FA code.");
         }
 
+        user.LastLoginAt = _clock.UtcNow;
+
         var (access, expiresAt) = _tokens.CreateAccessToken(user);
 
         var refreshRaw = _tokens.CreateRefreshToken();
@@ -123,6 +130,14 @@ public sealed class GoogleLoginHandler : IGoogleLoginHandler
         });
 
         await _db.SaveChangesAsync(ct);
+        await _notifier.NotifyUserLoggedInAsync(
+            new UserLoggedInNotification(
+                user.Id,
+                user.DisplayName,
+                user.Email,
+                user.Role.ToString(),
+                user.LastLoginAt ?? _clock.UtcNow),
+            ct);
 
         var authorId = await _db.AuthorProfiles
             .Where(x => x.UserId == user.Id)
